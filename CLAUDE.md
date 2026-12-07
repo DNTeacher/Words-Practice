@@ -23,7 +23,7 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 - 학생 페이지 틀의 원본은 `tools/template.html` → 저장소 폴더에서 `python3 tools/export_app_templates.py .` 로 `app/student.html`, `app/list-page.html` 생성 (`app/student.html`을 직접 고치지 말고 `tools/template.html`을 고친 뒤 내보내기). `tools/make_site.py`는 같은 틀을 쓰는 Python 판(예전 방식·비교용).
 
 **꼭 지킬 것**
-1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=27** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
+1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=28** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
 2. 비밀은 공개 저장소·학생 페이지 코드에 넣지 않는다: 선생님 GitHub 토큰은 선생님 브라우저 localStorage(`wp-gh-token`)에만, 듣기 기록 KEY는 `Words-Books/listen.json`에만. 한글 학생 이름은 `Words-Books/students.json`에만, 공개 `listen.json`에는 영어 이름만.
 3. 날짜 칸 = **숙제 날짜**. 반 주소 맨 위는 가장 최근 숙제 날짜의 단어장. 같은 날짜+같은 제목(다음 시험 칸) = 바꾸기, 제목이 다르면 여러 개.
 4. 선생님이 준 단어장 내용(뜻 등)은 함부로 고치지 않는다. 영어 철자 오타만 고치고 단어장 JSON의 `fixes`에 기록, 선생님께 알린다.
@@ -51,6 +51,15 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 ---
 
 ## 2. 바뀐 내용 (최근 → 예전, 2026-11-09 ~ 11-16)
+
+### v=28 (12-07) 구글 시트를 로그인 정보 없이 부르기 (구글 계정이 여러 개 로그인된 브라우저)
+선생님 엣지에서 '누가 들었나요?'가 "구글 시트에 연결하지 못했어요" — 웹 앱 주소가 일반 창에서는 안 열리고 InPrivate 창에서는 열림 (구글 계정 여러 개 로그인 → 쿠키가 가는 요청을 구글이 "파일을 열 수 없습니다"로 막음). 학생 페이지도 같은 브라우저에서는 기록이 안 갔음.
+| 파일 | 바뀐 부분 |
+|---|---|
+| `app/listen.js` | `jsonp()`: 먼저 `fetch(..., { credentials: "omit" })`(쿠키 없이, 15초) → 안 되면 예전 스크립트 태그 JSONP(`scriptJsonp`) |
+| `tools/template.html` → `app/student.html` | 기록 보내기 같은 방식(fetch 쿠키 없이 → 안 되면 JSONP), 페이지 닫을 때 `fetch(POST, keepalive, credentials: "omit", no-cors)` → 안 되면 sendBeacon |
+| 5개 반(e3a·e3b·e4a·e4b·e5b) 페이지 86쪽 | 새 틀로 다시 만듦 (DATA 그대로) |
+시험: 가짜 구글(쿠키가 있으면 404)로 예전 코드는 실패·새 코드는 성공, fetch 가 실패하면 JSONP 로 넘어감, 학생 페이지 기록·닫을 때 보내기 확인. 진짜 구글은 선생님 컴퓨터에서 확인 필요.
 
 ### v=27 (11-16) 동사 변화 한 줄 "begin – began – begun" 발음 + 번호만 적는 범위 (불규칙 동사표, 초4-도하)
 선생님이 준 불규칙 동사표(.docx, 82개)를 `Words-Books/books/irregular-verbs.json`으로 넣고 e4b 에 연결 (단어 칸 = '원형 – 과거형 – 과거분사형').

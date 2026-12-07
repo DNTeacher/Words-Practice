@@ -108,8 +108,24 @@ function read_(p) {
 }
 `;
 
-// 구글 Apps Script 웹 앱 부르기 (다른 사이트라서 <script> 로 부르고 콜백으로 받는다)
-export function jsonp(url, params, timeout = 20000) {
+// 구글 Apps Script 웹 앱 부르기.
+// 먼저 로그인 정보(쿠키) 없이 fetch 로 부른다 (2026-12-07): 브라우저에 구글 계정이 여러 개 로그인되어 있으면
+// 쿠키가 함께 가는 스크립트 태그(JSONP) 요청을 구글이 "파일을 열 수 없습니다"로 막는다 (선생님 엣지, InPrivate 에서는 됨).
+// fetch 가 안 되면(오래된 브라우저·네트워크 등) 예전 방식 스크립트 태그(JSONP)로 한 번 더.
+async function fetchNoCookie(url, params, timeout) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
+  try {
+    const r = await fetch(cleanUrl(url) + "?" + new URLSearchParams(params).toString(), { credentials: "omit", cache: "no-store", signal: ctl ? ctl.signal : undefined });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return JSON.parse(await r.text());
+  } finally { if (t) clearTimeout(t); }
+}
+export async function jsonp(url, params, timeout = 20000) {
+  try { return await fetchNoCookie(url, params, Math.min(timeout, 15000)); }
+  catch (e) { return scriptJsonp(url, params, timeout); }
+}
+function scriptJsonp(url, params, timeout) {
   return new Promise((resolve, reject) => {
     const cb = "__dv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const s = document.createElement("script");

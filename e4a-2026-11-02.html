@@ -441,16 +441,34 @@ const DATA = {"date":"2026-11-02","title":"4회 21~30번","sample":false,"words"
     });
     render();
   }
-  // 페이지를 닫거나 다른 앱으로 갈 때 아직 못 보낸 기록을 한 번 더 보낸다
+  // 페이지를 닫거나 다른 앱으로 갈 때 아직 못 보낸 기록을 한 번 더 보낸다 (로그인 정보 없이; 안 되면 sendBeacon)
   function beacon() {
-    if (!T.on || !T.name || !navigator.sendBeacon) return;
-    groups.forEach((g, li) => { if (T.dirty[li] && T.heard[li].size) { try { navigator.sendBeacon(T.url, JSON.stringify(params(li))); } catch (e) {} } });
+    if (!T.on || !T.name) return;
+    groups.forEach((g, li) => {
+      if (!T.dirty[li] || !T.heard[li].size) return;
+      const body = JSON.stringify(params(li));
+      try { fetch(T.url, { method: "POST", body: body, keepalive: true, credentials: "omit", mode: "no-cors" }); }
+      catch (e) { try { if (navigator.sendBeacon) navigator.sendBeacon(T.url, body); } catch (e2) {} }
+    });
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") beacon(); });
   window.addEventListener("pagehide", beacon);
   window.addEventListener("online", flush);
 
+  // 구글 시트 부르기: 먼저 로그인 정보(쿠키) 없이 fetch (2026-12-07: 구글 계정이 여러 개 로그인된 브라우저에서는
+  // 쿠키가 가는 스크립트 태그 요청을 구글이 "파일을 열 수 없습니다"로 막음), 안 되면 예전 방식 스크립트 태그(JSONP)
+  function qs(p) { return Object.keys(p).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(p[k])).join("&"); }
   function jsonp(url, p, timeout) {
+    if (typeof fetch !== "function") return scriptJsonp(url, p, timeout);
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+    return fetch(url + "?" + qs(p), { credentials: "omit", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(s => JSON.parse(s))
+      .catch(() => scriptJsonp(url, p, timeout))
+      .finally(() => { if (t) clearTimeout(t); });
+  }
+  function scriptJsonp(url, p, timeout) {
     return new Promise((resolve, reject) => {
       const cb = "__dv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       const s = document.createElement("script");
@@ -459,8 +477,7 @@ const DATA = {"date":"2026-11-02","title":"4회 21~30번","sample":false,"words"
       const t = setTimeout(() => fin(new Error("timeout")), timeout || 20000);
       window[cb] = d => fin(null, d);
       s.onerror = () => fin(new Error("network"));
-      p = Object.assign({}, p, { cb: cb });
-      s.src = url + "?" + Object.keys(p).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(p[k])).join("&");
+      s.src = url + "?" + qs(Object.assign({}, p, { cb: cb }));
       document.head.appendChild(s);
     });
   }
