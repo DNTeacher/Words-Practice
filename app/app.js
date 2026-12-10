@@ -1,11 +1,11 @@
 // 단어장 만들기 화면
-import { Engine, SPEEDS, VARIANTS, itemState, plain } from "./engine.js?v=29";
-import { Pages, GitHub, SITE, BRAND, readData, setsOf, wordCount, datedRe } from "./site.js?v=29";
-import { displayIpa } from "./g2p.js?v=29";
-import * as A from "./audio.js?v=29";
-import { Books, resolveRange, rangeHint } from "./books.js?v=29";
-import { setupListen } from "./listen-ui.js?v=29";
-import { checkNames } from "./listen.js?v=29";
+import { Engine, SPEEDS, VARIANTS, itemState, plain } from "./engine.js?v=30";
+import { Pages, GitHub, SITE, BRAND, readData, setsOf, wordCount, datedRe } from "./site.js?v=30";
+import { displayIpa } from "./g2p.js?v=30";
+import * as A from "./audio.js?v=30";
+import { Books, resolveRange, rangeHint } from "./books.js?v=30";
+import { setupListen } from "./listen-ui.js?v=30";
+import { checkNames, givenName, nameLang, pasteLine } from "./listen.js?v=30";
 
 const $ = id => document.getElementById(id);
 const SPEED_KO = { normal: "보통", slow: "천천히", very_slow: "아주 천천히" };
@@ -81,7 +81,7 @@ async function init() {
   loadFixes();
   setEngine("발음 사전 불러오는 중", 0.02);
   try {
-    await engine.loadDict("app/dict-us.json?v=29");
+    await engine.loadDict("app/dict-us.json?v=30");
     await engine.loadModels((p, txt) => setEngine(`AI 준비 중 · ${txt}`, 0.05 + 0.95 * p));
     engineReady = true;
     setEngine(engine.device === "webgpu" ? "AI 준비됨 (그래픽 가속)" : "AI 준비됨", 1, "ready");
@@ -1057,7 +1057,7 @@ function studentsRow(c) {
   }
   const names = listenUI.names(c.code);
   row.append(h("span", { class: "v" }, names.length
-    ? [h("b", {}, `${names.length}명 `), ...names.map(s => h("span", { class: "stu" }, h("span", { lang: "en" }, s.en), s.ko ? h("small", {}, s.ko) : null))]
+    ? [h("b", {}, `${names.length}명 `), ...names.map(s => h("span", { class: "stu" }, h("span", { lang: nameLang(s.en) }, s.en), s.ko && s.ko !== s.en ? h("small", {}, s.ko) : null))]
     : h("span", { class: "none" }, "아직 없어요 · 이름을 넣으면 학생 화면에서 이름을 고르고, 누가 들었는지 볼 수 있어요")));
   if (cmEdit[c.code]) row.append(h("span", {}), studentEditor(c));
   else row.append(h("button", { class: "btn ghost small", type: "button", onclick: () => { cmEdit[c.code] = studentRows(c.code); setNote(c.code); refreshCard(c.code); $("cm-" + c.code).querySelector(".sedit input").focus(); } }, names.length ? "학생 고치기" : "학생 넣기"));
@@ -1074,8 +1074,11 @@ function studentEditor(c) {
   let confirmed = false;
   const drawRows = () => tbody.replaceChildren(...rows.map((r, i) => {
     const ko = h("input", { type: "text", class: "ko", value: r.ko, "aria-label": `${i + 1}번째 학생 한글 이름`, autocomplete: "off", spellcheck: "false" });
-    const en = h("input", { type: "text", class: "en", value: r.en, lang: "en", "aria-label": `${i + 1}번째 학생 영어 이름`, autocomplete: "off", spellcheck: "false" });
-    ko.addEventListener("input", () => { r.ko = ko.value; ko.removeAttribute("aria-invalid"); confirmed = false; warn.replaceChildren(); });
+    const en = h("input", { type: "text", class: "en", value: r.en, "aria-label": `${i + 1}번째 학생 화면 이름 (영어나 한글, 비우면 성을 뺀 이름)`, autocomplete: "off", spellcheck: "false" });
+    // 학생 화면 이름을 비워 두면 들어갈 이름(성을 뺀 한글 이름)을 흐리게 미리 보여 줌
+    const hint = () => { const g = givenName(ko.value); en.placeholder = g ? `${g} (비워 두면)` : ""; };
+    hint();
+    ko.addEventListener("input", () => { r.ko = ko.value; hint(); ko.removeAttribute("aria-invalid"); en.removeAttribute("aria-invalid"); confirmed = false; warn.replaceChildren(); });
     en.addEventListener("input", () => { r.en = en.value; en.removeAttribute("aria-invalid"); confirmed = false; warn.replaceChildren(); });
     en.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (i === rows.length - 1) addRow(); else tbody.querySelectorAll("input.ko")[i + 1].focus(); } });
     ko.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); en.focus(); } });
@@ -1085,23 +1088,22 @@ function studentEditor(c) {
   }));
   const addRow = () => { rows.push({ ko: "", en: "" }); drawRows(); tbody.querySelectorAll("input.ko")[rows.length - 1].focus(); };
   // 여러 명 붙여 넣기: 한 줄에 한 명 "홍길동 Tom" (예전 '이름 고치기'와 같은 모양)
-  const paste = h("textarea", { "aria-label": "여러 명 붙여 넣기 (한 줄에 한 명)", placeholder: "한 줄에 한 명씩, 예:\n홍길동 Tom\n김영희 Amy", spellcheck: "false", hidden: true });
+  const paste = h("textarea", { "aria-label": "여러 명 붙여 넣기 (한 줄에 한 명)", placeholder: "한 줄에 한 명씩, 예:\n홍길동 Tom\n김영희\n박민수 민수", spellcheck: "false", hidden: true });
   const pasteGo = h("button", { class: "btn small", type: "button", hidden: true, onclick: () => {
-    const lines = paste.value.split(/\r?\n/).map(t => t.replace(/ /g, " ").trim()).filter(Boolean);
-    if (!lines.length) return paste.focus();
-    const add = lines.map(t => ({ ko: (t.match(/[가-힣]+/g) || []).join(" "), en: t.replace(/[가-힣]+/g, " ").replace(/\s+/g, " ").trim() }));
+    const add = paste.value.split(/\r?\n/).map(pasteLine).filter(Boolean);
+    if (!add.length) return paste.focus();
     for (let k = rows.length - 1; k >= 0 && !rows[k].ko.trim() && !rows[k].en.trim(); k--) rows.pop();  // 끝의 빈 줄은 치우고 붙임
     rows.push(...add); paste.value = ""; paste.hidden = pasteGo.hidden = true; confirmed = false; drawRows();
   } }, "표에 넣기");
   const save = h("button", { class: "btn", type: "button", onclick: () => saveStudents(c, rows, { errs, warn, tbody, confirmed: () => confirmed, confirm: () => { confirmed = true; } }) }, "저장");
   drawRows();
   box.append(
-    h("table", {}, h("thead", {}, h("tr", {}, h("th", { class: "n" }, ""), h("th", { scope: "col" }, "한글 이름"), h("th", { scope: "col" }, "영어 이름", h("small", {}, "학생 화면에 나와요")), h("th", {}, ""))), tbody),
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", { class: "n" }, ""), h("th", { scope: "col" }, "한글 이름", h("small", {}, "선생님 화면에만")), h("th", { scope: "col" }, "학생 화면 이름", h("small", {}, "영어나 한글")), h("th", {}, ""))), tbody),
     h("div", { class: "sbar" },
       h("button", { class: "btn ghost small", type: "button", onclick: addRow }, "+ 학생 한 명 더"),
       h("button", { class: "btn quiet small", type: "button", onclick: () => { paste.hidden = pasteGo.hidden = !paste.hidden; if (!paste.hidden) paste.focus(); } }, "여러 명 붙여 넣기")),
     paste, pasteGo,
-    h("p", { class: "note" }, "같은 반 안에서는 영어 이름이 달라야 해요 (예: Leo.P, Leo.S). 한글 이름은 선생님 화면에만 보이고, 학생 화면에는 영어 이름만 나와요."),
+    h("p", { class: "note" }, "학생 화면 이름은 영어(Tom)나 한글(도하) 모두 돼요. 비워 두면 한글 이름에서 성을 뺀 이름이 나와요 (김도하 → 도하). 학생 화면 이름은 반 주소를 아는 사람 누구나 볼 수 있고, 성까지 적은 한글 이름 칸은 선생님 화면에만 보여요. 같은 반 안에서는 학생 화면 이름이 달라야 해요."),
     errs, warn,
     h("div", { class: "sbar" }, save,
       h("button", { class: "btn quiet", type: "button", onclick: () => { delete cmEdit[c.code]; setNote(c.code); refreshCard(c.code); } }, "취소")));
@@ -1125,7 +1127,7 @@ async function saveStudents(c, rows, ui) {
   if (gone.length && !ui.confirmed()) {
     const renamed = gone.map(s => { const n = s.ko && list.find(x => x.ko === s.ko && !old.some(o => o.en.toLowerCase() === x.en.toLowerCase())); return n ? `${s.ko}: ${s.en} → ${n.en}` : `${s.ko ? s.ko + " " : ""}${s.en} (빠짐)`; });
     ui.warn.replaceChildren(
-      h("b", {}, list.length ? "영어 이름이 바뀌거나 빠지는 학생이 있어요: " : "이 반 학생 이름을 모두 지워요. "), renamed.join(", "), h("br"),
+      h("b", {}, list.length ? "학생 화면 이름이 바뀌거나 빠지는 학생이 있어요: " : "이 반 학생 이름을 모두 지워요. "), renamed.join(", "), h("br"),
       list.length
         ? "이 학생은 학생 화면에서 이름을 한 번 다시 골라야 하고, 지금까지 들은 기록은 구글 시트에 옛 이름으로 남아요(‘누가 들었나요?’에는 새 이름으로 다시 들은 것부터 보여요). "
         : "이 반 학생 화면에서는 이름 고르기와 듣기 기록이 꺼져요. 구글 시트에 쌓인 기록은 그대로 남아요. ",

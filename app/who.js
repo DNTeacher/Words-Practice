@@ -1,8 +1,8 @@
 // 휴대폰용 '누가 들었나요?' 페이지 (who.html, 2026-11-16)
 // 선생님이 아이폰 홈 화면에 '들어Voca'로 추가해서 기록만 보는 가벼운 페이지. 발음 AI는 불러오지 않는다.
 // 열쇠는 선생님 앱과 같은 localStorage 'wp-gh-token' (아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 한 번 더 넣는다).
-import { GitHub, Pages } from "./site.js?v=29";
-import { Listen, cellState, latestSets, shortTime } from "./listen.js?v=29";
+import { GitHub, Pages } from "./site.js?v=30";
+import { Listen, cellState, latestSets, shortTime, nameLang } from "./listen.js?v=30";
 
 const $ = id => document.getElementById(id);
 const LS = { token: "wp-gh-token", cls: "wp-who-cls" };
@@ -138,7 +138,7 @@ async function show() {
 
   // 학생마다 한 줄
   $("list").append(...names.map(s => {
-    const who = h("div", { class: "n" }, h("span", { lang: "en" }, s.en), s.ko ? h("small", {}, s.ko) : null);
+    const who = h("div", { class: "n" }, h("span", { lang: nameLang(s.en) }, s.en), s.ko && s.ko !== s.en ? h("small", {}, s.ko) : null);
     if (one) {
       const { st, el } = badge(s, entries[0]);
       return h("li", { class: "r" }, who, h("div", { class: "s" }, el, st.kind !== "none" && st.last ? h("span", { class: "t" }, shortTime(st.last)) : null));

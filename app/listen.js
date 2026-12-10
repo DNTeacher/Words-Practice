@@ -164,25 +164,52 @@ export function parseNames(text) {
   return { list: out, errs };
 }
 export const formatNames = list => (list || []).map(s => (s.ko ? s.ko + " " : "") + s.en).join("\n");
+// 학생 화면 이름(students.json 의 en 칸, 공개 listen.json 에 들어감): 영어 이름이나 한글 이름 (2026-12-10 v=30부터 한글도 됨)
+// 비워 두면 한글 이름에서 성을 뺀 이름 (김도하 → 도하, 남궁민수 → 민수). 학생 화면 이름은 반 주소를 아는 누구나 볼 수 있어서 성까지는 기본으로 안 넣는다.
+const DOUBLE_SURNAMES = ["남궁", "제갈", "선우", "독고", "황보", "사공", "서문", "동방"];
+export function givenName(ko) {
+  const t = String(ko || "").replace(/\s+/g, " ").trim();
+  if (!t || /[^가-힣 ]/.test(t)) return "";
+  if (t.includes(" ")) return t.slice(t.indexOf(" ") + 1).replace(/ /g, "");  // "김 도하" → 도하
+  if (t.length === 4 && DOUBLE_SURNAMES.includes(t.slice(0, 2))) return t.slice(2);
+  if (t.length === 3) return t.slice(1);
+  return t;  // 두 글자·다섯 글자 이상은 그대로 (선생님이 학생 화면 이름 칸에 적어 바꿀 수 있음)
+}
+// 화면에 쓸 lang (한글이면 ko)
+export const nameLang = name => /[가-힣]/.test(String(name || "")) ? "ko" : "en";
 // 반 관리(2026-12-10)의 학생 표: 줄마다 { ko, en } → 확인한 목록과 줄마다의 오류 (줄 번호는 화면에 보이는 순서, 1부터)
+// en = 학생 화면 이름 (영어 또는 한글, 비우면 givenName(ko))
 export function checkNames(rows) {
   const out = [], errs = [], seen = new Map();
   (rows || []).forEach((r, i) => {
-    const ko = String(r.ko || "").replace(/\s+/g, " ").trim(), en = String(r.en || "").replace(/\s+/g, " ").trim();
-    if (!ko && !en) return;  // 빈 줄은 건너뜀
+    const ko = String(r.ko || "").replace(/\s+/g, " ").trim(), typed = String(r.en || "").replace(/\s+/g, " ").trim();
+    if (!ko && !typed) return;  // 빈 줄은 건너뜀
     const at = `${i + 1}번째 줄`;
-    if (!en) { errs.push({ row: i, field: "en", msg: `${at}${ko ? ` ‘${ko}’` : ""}: 영어 이름을 적어 주세요 (학생 화면에는 영어 이름만 나와요)` }); return; }
-    if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름 칸에 한글이 있어요 (‘${en}’)` }); return; }
-    if (!/[A-Za-z]/.test(en) || /[^A-Za-z0-9 .'-]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름은 영어 글자와 숫자, 점(.)·붙임표(-)·작은따옴표(')만 쓸 수 있어요 (‘${en}’)` }); return; }
-    if (en.length > 24) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름이 너무 길어요 (24자까지)` }); return; }
-    if (ko && /[^가-힣 ]/.test(ko)) { errs.push({ row: i, field: "ko", msg: `${at}: 한글 이름 칸에는 한글만 적어 주세요 (‘${ko}’)` }); return; }
+    if (ko && /[^가-힣 ]/.test(ko)) { errs.push({ row: i, field: "ko", msg: `${at}: 한글 이름 칸에는 한글만 적어 주세요 (‘${ko}’). 영어 이름은 오른쪽 칸에 적어요` }); return; }
+    const en = typed || givenName(ko);
+    if (/[ㄱ-ㅎㅏ-ㅣ]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 학생 화면 이름에 낱자(ㄱ, ㅏ 같은 것)가 있어요 (‘${en}’)` }); return; }
+    if (!/[A-Za-z가-힣]/.test(en) || /[^A-Za-z0-9가-힣 .'-]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 학생 화면 이름은 한글·영어 글자와 숫자, 점(.)·붙임표(-)·작은따옴표(')만 쓸 수 있어요 (‘${en}’)` }); return; }
+    if (en.length > 24) { errs.push({ row: i, field: "en", msg: `${at}: 학생 화면 이름이 너무 길어요 (24자까지)` }); return; }
     const k = en.toLowerCase();
-    if (seen.has(k)) { errs.push({ row: i, field: "en", msg: `${at}: ‘${en}’ 이름이 ${seen.get(k) + 1}번째 줄과 같아요. 같은 반 안에서는 영어 이름이 달라야 해요 (예: Leo.P, Leo.S)` }); return; }
+    if (seen.has(k)) {
+      errs.push({ row: i, field: "en", msg: typed
+        ? `${at}: ‘${en}’ 이름이 ${seen.get(k) + 1}번째 줄과 같아요. 같은 반 안에서는 학생 화면 이름이 달라야 해요 (예: Leo.P, Leo.S / 도윤, 도윤B)`
+        : `${at}: 성을 뺀 이름 ‘${en}’이(가) ${seen.get(k) + 1}번째 줄과 같아요. 학생 화면 이름 칸에 다르게 적어 주세요 (예: ${ko}, ${en}B)` });
+      return;
+    }
     seen.set(k, i);
     out.push({ ko, en });
   });
   if (out.length > 40) errs.push({ row: -1, field: "", msg: "한 반에 40명까지 넣을 수 있어요" });
   return { list: out, errs };
+}
+// 여러 명 붙여 넣기 한 줄 → { ko, en }: "홍길동 Tom"(예전 모양), "홍길동"(한글만 → 학생 화면 이름은 비워 둠 = 성 뺀 이름), "홍길동 길동"·"홍길동	길동"(엑셀 두 칸)
+export function pasteLine(line) {
+  const t = String(line || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  if (/[A-Za-z]/.test(t)) return { ko: (t.match(/[가-힣]+/g) || []).join(" "), en: t.replace(/[가-힣]+/g, " ").replace(/\s+/g, " ").trim() };
+  const parts = t.split(" ");
+  return { ko: parts[0], en: parts.slice(1).join(" ") };
 }
 
 // ---------- 저장소의 설정 파일 ----------

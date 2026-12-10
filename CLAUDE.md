@@ -1,7 +1,7 @@
-# 들어Voca — Claude Code 안내 (CLAUDE.md, 2026-11-13 · 마지막 고침 2026-12-10)
+# 들어Voca — Claude Code 안내 (CLAUDE.md, 2026-11-13 · 마지막 고침 2026-12-11)
 
 > 이 저장소(Words-Practice)가 최종 코드예요. 학생 페이지 틀 원본과 Python 도구는 `tools/`, 자세한 설계 기록은 `tools/DESIGN.md`.
-> 한글 학생 이름(`Words-Books/students.json`)과 듣기 기록 열쇠(`Words-Books/listen.json`)는 비공개 저장소에만 있어요. 이 공개 저장소에 넣지 마세요.
+> 성까지 적은 한글 학생 이름(`Words-Books/students.json`의 `ko`)과 듣기 기록 열쇠(`Words-Books/listen.json`)는 비공개 저장소에만 있어요. 이 공개 저장소에 넣지 마세요. 공개 `listen.json`에는 **학생 화면 이름**(`en` 칸: 영어 이름, 또는 한글이면 기본으로 성을 뺀 이름)만.
 
 ---
 
@@ -15,16 +15,16 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 - `DNTeacher/Words-Practice` (공개) — 사이트 전체. GitHub Pages: https://dnteacher.github.io/Words-Practice/
   - 선생님 앱: `teacher.html` + `app/*.js` (빌드 없음, 브라우저 ES 모듈)
   - 학생 페이지: `반코드.html`(반 주소: 가장 최근 숙제 날짜의 단어장들 + 지난 단어장), `반코드-YYYY-MM-DD(-N).html`(이 단어장만 주소). 모두 `app/student.html` 틀 + `const DATA = {...};` 한 줄.
-  - `classes.json`(반 목록), `listen.json`(듣기 기록: 구글 시트 웹 앱 주소 + 반별 **영어 이름만**)
+  - `classes.json`(반 목록), `listen.json`(듣기 기록: 구글 시트 웹 앱 주소 + 반별 **학생 화면 이름만** — 영어 이름 또는 한글 이름(v=30), 성까지 적은 한글 이름은 넣지 않음)
 - `DNTeacher/Words-Books` (비공개) — 선생님 토큰으로만 읽고 씀
   - `books/index.json` + `books/<id>.json`: 교재 단어장 정리본 (반마다 쓰는 단어장 목록 `classes`, 짧은 이름 `short`)
   - `drafts/`: 준비해 둔 단어장(소리까지 만든 것, 나중에 올리기)
-  - `students.json`: 반별 학생 이름(한글+영어), `listen.json`: 듣기 기록 웹 앱 주소·열쇠(KEY)
+  - `students.json`: 반별 학생 이름 `{ ko: 성까지 한글 이름(선생님 화면만), en: 학생 화면 이름(영어 또는 한글) }`, `listen.json`: 듣기 기록 웹 앱 주소·열쇠(KEY)
 - 학생 페이지 틀의 원본은 `tools/template.html` → 저장소 폴더에서 `python3 tools/export_app_templates.py .` 로 `app/student.html`, `app/list-page.html` 생성 (`app/student.html`을 직접 고치지 말고 `tools/template.html`을 고친 뒤 내보내기). `tools/make_site.py`는 같은 틀을 쓰는 Python 판(예전 방식·비교용).
 
 **꼭 지킬 것**
-1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=29** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
-2. 비밀은 공개 저장소·학생 페이지 코드에 넣지 않는다: 선생님 GitHub 토큰은 선생님 브라우저 localStorage(`wp-gh-token`)에만, 듣기 기록 KEY는 `Words-Books/listen.json`에만. 한글 학생 이름은 `Words-Books/students.json`에만, 공개 `listen.json`에는 영어 이름만.
+1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=30** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
+2. 비밀은 공개 저장소·학생 페이지 코드에 넣지 않는다: 선생님 GitHub 토큰은 선생님 브라우저 localStorage(`wp-gh-token`)에만, 듣기 기록 KEY는 `Words-Books/listen.json`에만. 성까지 적은 한글 학생 이름(`ko`)은 `Words-Books/students.json`에만, 공개 `listen.json`에는 학생 화면 이름(`en`)만 (v=30부터 한글도 됨: 선생님이 비워 두면 성을 뺀 이름, 선생님이 직접 적으면 그대로).
 3. 날짜 칸 = **숙제 날짜**. 반 주소 맨 위는 가장 최근 숙제 날짜의 단어장. 같은 날짜+같은 제목(다음 시험 칸) = 바꾸기, 제목이 다르면 여러 개.
 4. 선생님이 준 단어장 내용(뜻 등)은 함부로 고치지 않는다. 영어 철자 오타만 고치고 단어장 JSON의 `fixes`에 기록, 선생님께 알린다.
 5. 이미 올린 학생 페이지를 다시 만들 때는 `DATA` 줄을 글자 하나 안 바꾸고 틀만 바꾼다 (소리 mp3가 DATA 안에 들어 있음).
@@ -51,7 +51,17 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 
 ---
 
-## 2. 바뀐 내용 (최근 → 예전, 2026-11-09 ~ 12-10)
+## 2. 바뀐 내용 (최근 → 예전, 2026-11-09 ~ 12-11)
+
+### v=30 (12-11) 학생 이름을 한글로도 (영어 이름 없어도 됨)
+선생님 요청: "학생 영어이름이 아니라 한글이름이어도 상관없게". 학생 표 두 칸: **한글 이름**(성까지, 선생님 화면에만) | **학생 화면 이름**(영어나 한글 — `en` 칸 이름은 그대로 둠). 학생 화면 이름을 비워 두면 한글 이름에서 **성을 뺀 이름**(김도하 → 도하, 남궁민수 → 민수, 3글자는 첫 글자 뺌, 2글자·5글자 이상은 그대로)이 들어가고, 칸에 흐리게 미리 보임. 학생 화면 이름은 공개 `listen.json`에 들어가서 반 주소를 아는 누구나 볼 수 있음 → 성까지는 선생님이 직접 적을 때만 공개.
+| 파일 | 바뀐 부분 |
+|---|---|
+| `app/listen.js` | `givenName(ko)`, `nameLang(name)`(한글이면 ko), `checkNames()`: 학생 화면 이름에 한글 허용(낱자 ㄱ·ㅏ는 안 됨), 비우면 `givenName(ko)`, 성 뺀 이름이 겹치면 "박도윤, 도윤B처럼 적어 달라" 안내. `pasteLine(line)`: 여러 명 붙여 넣기 한 줄 — "홍길동 Tom", "홍길동"(학생 화면 이름 비움), "홍길동 길동"/엑셀 두 칸 |
+| `app/app.js` | 학생 표 머리 "한글 이름(선생님 화면에만) / 학생 화면 이름(영어나 한글)", 미리 보기 placeholder "도하 (비워 두면)", 안내 문구, 이름 표시 `lang`을 `nameLang`으로 |
+| `app/listen-ui.js`, `app/who.js` | 이름 표시 `lang`을 `nameLang`으로, 한글 이름이 학생 화면 이름과 같으면 작은 글씨로 두 번 안 씀 |
+| 꼬리표 | v=29 → v=30 |
+학생 페이지(`app/student.html`)와 구글 Apps Script 는 원래 이름 글자를 따지지 않아서 고칠 것 없음(스크립트 다시 배포 필요 없음). 시험: 중1-준호에 한글만 6명(표 + 붙여 넣기, 남궁민수 → 민수, 성 뺀 이름 겹침 안내 → 직접 적어 저장) → students.json·공개 listen.json(성까지 이름 없음) 확인, 누가 들었나요? 이름 줄, 학생 페이지 "누가 듣나요?" 단추 도하·Sun·하늘이 → 하늘이로 듣기 → 가짜 시트에 `name=하늘이` 기록. v=29 시험(t1·t2)도 다시 통과.
 
 ### v=29 (12-10) 반 관리 창 — 반마다 학생·단어장을 한 곳에서
 선생님 요청: "반 구성이랑 반마다 학생을 선생님 화면에서 고칠 수 있게". 예전에는 반 이름·주소는 설정, 학생 이름은 '누가 들었나요?' 칸의 글상자, 단어장은 설정에서 **한 개만** 고를 수 있었음(2~3개인 반은 두 번째 단어장을 넣거나 뺄 방법이 없었음).

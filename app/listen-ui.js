@@ -1,5 +1,5 @@
 // 선생님 앱: '누가 들었나요?' 칸 + 학생 이름 고치기 + 설정의 구글 시트 연결 (2026-11-13)
-import { Listen, appsScript, newKey, isWebAppUrl, cleanUrl, cellState, latestSets, shortTime } from "./listen.js?v=29";
+import { Listen, appsScript, newKey, isWebAppUrl, cleanUrl, cellState, latestSets, shortTime, nameLang } from "./listen.js?v=30";
 
 const PENDING_KEY = "wp-listen-key-pending";
 
@@ -45,7 +45,7 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
     if (!c) return;
     const names = L.namesOf(c.code);
     $("listenNames").replaceChildren(...(names.length
-      ? ["학생 ", ...names.flatMap((s, i) => [i ? " · " : "", h("b", { lang: "en" }, s.en)])]
+      ? ["학생 ", ...names.flatMap((s, i) => [i ? " · " : "", h("b", { lang: nameLang(s.en) }, s.en)])]
       : ["이 반은 학생 이름이 아직 없어요"]));
     $("listenEditNames").textContent = names.length ? "이름 고치기" : "이름 넣기";
     $("listenSetup").hidden = L.connected;
@@ -84,7 +84,7 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
         ? h("span", { class: "st ok", title: `${st.heard}/${st.total} 단어` }, "✓ 다 들음")
         : h("span", { class: "st part" }, `◐ ${st.heard}/${st.total}`) };
     };
-    const nameCell = s => h("th", { scope: "row", class: "nm" }, h("span", { lang: "en" }, s.en), s.ko ? h("small", {}, s.ko) : null);
+    const nameCell = s => h("th", { scope: "row", class: "nm" }, h("span", { lang: nameLang(s.en) }, s.en), s.ko && s.ko !== s.en ? h("small", {}, s.ko) : null);
     // 위: 어떤 숙제인지 한 번만
     $("listenTable").append(h("div", { class: "latest" },
       h("b", {}, one ? entries[0].title : `${dayLabel(latest)} 숙제 ${entries.length}개`),
