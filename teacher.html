@@ -74,8 +74,6 @@ label.f input, label.f select { border: 1px solid var(--line); background: var(-
 .fmsg.info { background: var(--chip); color: var(--ink); }
 .frombook .fh + .fmsg { margin-top: 0; }
 textarea#words { tab-size: 150px; }
-.classes li .book { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); padding-bottom: 4px; }
-.classes li .book select { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 4px 8px; font-size: 13px; color: var(--ink); max-width: 100%; }
 .loadprev { margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: var(--paper); }
 .loadprev .lpin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 .loadprev select { border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 6px 8px; font-size: 14px; color: var(--ink); min-width: 0; max-width: 100%; }
@@ -187,12 +185,12 @@ dialog .inline input { flex: 1 1 220px; border: 1px solid var(--rule); backgroun
 .status { font-size: 14px; margin-top: 8px; }
 .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
 .classes { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.classes li { display: grid; grid-template-columns: minmax(70px, auto) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
-.classes li .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
-.classes li input { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 5px 8px; min-width: 0; width: 100%; }
-.classes li .ask { grid-column: 1 / 3; color: var(--warn); font-weight: 500; }
-@media (max-width: 640px) { .classes li { grid-template-columns: 1fr; } .classes li .acts { justify-content: flex-start; } .classes li .ask { grid-column: auto; } }
-.classes li code { color: var(--ink-soft); font-size: 12.5px; overflow-wrap: anywhere; }
+.classes > li { display: grid; grid-template-columns: minmax(70px, auto) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.classes > li .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+.classes > li input { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 5px 8px; min-width: 0; width: 100%; }
+.classes > li .ask { grid-column: 1 / 3; color: var(--warn); font-weight: 500; }
+@media (max-width: 640px) { .classes > li { grid-template-columns: 1fr; } .classes > li .acts { justify-content: flex-start; } .classes > li .ask { grid-column: auto; } }
+.classes > li code { color: var(--ink-soft); font-size: 12.5px; overflow-wrap: anywhere; }
 a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
@@ -231,8 +229,66 @@ table.who th.nm span { font-family: var(--f-word); font-weight: 700; font-size: 
 .st.pre { background: var(--paper); color: var(--ink-soft); font-weight: 500; }
 .lempty { margin: 0; padding: 14px; border-radius: 10px; background: var(--paper); color: var(--ink-soft); font-size: 14px; }
 .lsetup { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--chip); font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.namesedit { margin: 0 0 12px; padding: 14px; border-radius: 12px; background: var(--paper); }
-.namesedit textarea { min-height: 170px; font-size: 15px; }
+/* 반 관리 (2026-12-10) */
+dialog.wide { width: min(860px, calc(100vw - 32px)); }
+#cmTitle .cmsum { font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-left: 6px; }
+dialog .dh { z-index: 2; }
+#classesDlg .dh { flex-wrap: wrap; }
+.cmstat { flex: 1 0 100%; margin: 0; }
+.cmstat:empty { display: none; }
+.cmhow { margin: 10px 0 4px; }
+.classes.cm { gap: 10px; margin: 12px 0; }
+.classes.cm > li { display: block; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.cm .chead { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.cm .chead b { font-size: 16px; }
+.cm .chead a.addr { font-size: 13px; color: var(--ink-soft); font-family: ui-monospace, monospace; text-decoration: none; white-space: nowrap; }
+.cm .chead a.addr:hover { color: var(--accent); text-decoration: underline; }
+.cm .chead input { max-width: 240px; }
+.cm .chead .ask { grid-column: 1 / -1; color: var(--warn); font-weight: 500; }
+.cm .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+.cm .crow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--rule); font-size: 14px; }
+.cm .crow > .k { font-weight: 700; color: var(--ink-soft); padding-top: 4px; }
+.cm .crow > .v { min-width: 0; padding-top: 4px; word-break: keep-all; overflow-wrap: anywhere; }
+.cm .crow > .v .none { color: var(--ink-soft); }
+.cm .stu { display: inline-block; margin: 0 10px 2px 0; white-space: nowrap; }
+.cm .stu span[lang] { font-family: var(--f-word); font-weight: 700; font-size: 15px; }
+.cm .stu small { color: var(--ink-soft); font-size: 13px; margin-left: 3px; }
+.cm ol.bk { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.cm ol.bk li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cm ol.bk .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); font-size: 12px; font-weight: 700; flex: none; }
+.cm ol.bk li:first-child .no { background: var(--accent); color: var(--accent-ink); }
+.cm ol.bk .nm { flex: 1 1 200px; min-width: 0; }
+.cm ol.bk .nm small { color: var(--ink-soft); font-size: 12.5px; margin-left: 4px; }
+.cm ol.bk .ops { display: flex; gap: 2px; }
+.cm .bkadd { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.cm select { border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 5px 8px; font-size: 14px; max-width: 100%; }
+.cm .cst { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13.5px; }
+.cm .cst:empty { display: none; }
+.cm .arrow { min-width: 30px; }
+/* 학생 표 */
+.cm .sedit { grid-column: 1 / -1; margin-top: 4px; padding: 12px; border-radius: 10px; background: var(--paper); }
+.cm .sedit table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cm .sedit th { text-align: left; font-weight: 700; font-size: 13px; color: var(--ink-soft); padding: 0 6px 6px; }
+.cm .sedit th small { font-weight: 400; margin-left: 4px; }
+.cm .sedit td { padding: 3px 6px; vertical-align: middle; }
+.cm .sedit td.n { width: 28px; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: right; }
+.cm .sedit td.x { width: 1%; white-space: nowrap; }
+.cm .sedit input { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 7px 10px; }
+.cm .sedit input.en { font-family: var(--f-word); font-size: 15px; }
+.cm .sedit input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.cm .sedit .sbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.cm .sedit .sbar .sp { flex: 1; }
+.cm .sedit textarea { width: 100%; min-height: 120px; margin-top: 8px; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 8px 10px; font-size: 15px; }
+.cm .sedit .warn { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+.cm .sedit .warn:empty { display: none; }
+.cmadd { border-top: 1px solid var(--rule); }
+@media (max-width: 640px) {
+  .cm .chead { grid-template-columns: minmax(0, 1fr); }
+  .cm .acts { justify-content: flex-start; }
+  .cm .crow { grid-template-columns: minmax(0, 1fr); }
+  .cm .crow > .k { padding-top: 0; }
+  .cm .sedit td.n, .cm .sedit th.n, .cm .sedit th small { display: none; }
+}
 .lfoot { display: flex; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-soft); word-break: keep-all; }
 .lfoot a, #listenSetSheet { color: var(--accent); font-weight: 700; }
 .whoqr { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -329,6 +385,7 @@ table.who th.nm span { font-family: var(--f-word); font-weight: 700; font-size: 
     </div>
     <div class="tools">
       <span class="pill" id="engine" role="status"><span id="engineText">AI 준비 중</span><span class="bar"><i id="engineBar"></i></span></span>
+      <button class="btn ghost small" id="openClasses" type="button">반 관리</button>
       <button class="btn ghost small" id="openSettings" type="button">설정</button>
     </div>
   </header>
@@ -351,12 +408,6 @@ table.who th.nm span { font-family: var(--f-word); font-weight: 700; font-size: 
       <button class="btn quiet small" id="listenEditNames" type="button">이름 고치기</button>
     </div>
     <div class="lsetup" id="listenSetup" hidden><span>구글 시트를 한 번 연결하면 학생 화면에 이름 고르기가 생기고, 누가 들었는지 여기서 볼 수 있어요.</span><button class="btn small" id="listenOpenSet" type="button">구글 시트 연결하기</button></div>
-    <div class="namesedit" id="namesEdit" hidden>
-      <p class="fh"><span id="namesFor"></span> 학생 이름 <span>한 줄에 한 명 · “홍길동 Tom”처럼 · 학생 화면에는 영어 이름만 나와요</span></p>
-      <textarea id="namesText" spellcheck="false" aria-label="학생 이름 (한 줄에 한 명)"></textarea>
-      <div class="errs" id="namesErr" role="alert" style="white-space:pre-line"></div>
-      <div class="actions"><button class="btn" id="namesSave" type="button">저장</button><button class="btn quiet" id="namesCancel" type="button">취소</button></div>
-    </div>
     <div class="sumline" id="listenSum"></div>
     <div id="listenTable"></div>
     <div class="status" id="listenStatus" role="status"></div>
@@ -503,20 +554,33 @@ table.who th.nm span { font-family: var(--f-word); font-weight: 700; font-size: 
       <div class="whoqr"><div id="whoQr"></div><a href="who.html" target="_blank" rel="noopener">dnteacher.github.io/Words-Practice/who.html</a></div>
     </section>
     <section>
-      <h3>반 목록</h3>
-      <ul class="classes" id="classList"></ul>
-      <h3 style="margin-top:14px">반 추가</h3>
+      <h3>반 관리</h3>
+      <p class="note">반 이름·주소, 반마다 학생 이름과 쓰는 단어장은 <b>반 관리</b> 창에서 한곳에서 고쳐요.</p>
+      <div class="inline"><button class="btn ghost" id="setOpenClasses" type="button">반 관리 열기</button></div>
+    </section>
+  </div>
+</dialog>
+
+<!-- 반 관리 (2026-12-10): 반마다 이름·주소·학생·단어장을 한 화면에서 -->
+<dialog id="classesDlg" class="wide" aria-labelledby="cmTitle">
+  <div class="dh"><h2 id="cmTitle">반 관리 <span class="cmsum" id="cmSum"></span></h2><button class="btn quiet" id="closeClasses" type="button">닫기</button>
+    <div class="status cmstat" id="classStatus" role="status"></div></div>
+  <div class="db">
+    <p class="note cmhow">학생 이름은 학생 화면의 ‘누가 듣나요?’와 ‘누가 들었나요?’ 기록에 쓰여요. 단어장은 ① 순서대로 ‘단어장에서 가져오기’에 나오고, 2개 이상인 반은 ‘다음 시험’ 칸에 “Bricks 1500 - unit 1”처럼 단어장 이름이 붙어요. 고친 내용은 바로 저장되고 학생 화면에는 1~2분 뒤 반영돼요.</p>
+    <p class="lsetup" id="cmNoKey" hidden><span>이 컴퓨터에는 GitHub 열쇠가 없어서 반 목록만 볼 수 있어요. 학생과 단어장을 보고 고치려면 열쇠를 넣어 주세요.</span><button class="btn small" id="cmKeyBtn" type="button">열쇠 넣기</button></p>
+    <ul class="classes cm" id="classList"></ul>
+    <section class="cmadd">
+      <h3>반 추가</h3>
       <div class="inline">
         <input id="newName" type="text" placeholder="반 이름 (예: 중1A반)" aria-label="새 반 이름">
         <input id="newCode" type="text" placeholder="주소 코드 (예: m1a)" aria-label="새 반 주소 코드" style="flex:0 1 160px">
         <button class="btn" id="addClass" type="button">반 추가하고 올리기</button>
       </div>
       <p class="note">주소 코드는 영어 소문자와 숫자로 짧게 (초=e, 중=m + 학년 + 반). 학생 주소: dnteacher.github.io/Words-Practice/<b>코드</b>.html</p>
-      <div class="status" id="classStatus" role="status"></div>
     </section>
   </div>
 </dialog>
 
-<script type="module" src="app/app.js?v=28"></script>
+<script type="module" src="app/app.js?v=29"></script>
 </body>
 </html>

@@ -164,6 +164,26 @@ export function parseNames(text) {
   return { list: out, errs };
 }
 export const formatNames = list => (list || []).map(s => (s.ko ? s.ko + " " : "") + s.en).join("\n");
+// 반 관리(2026-12-10)의 학생 표: 줄마다 { ko, en } → 확인한 목록과 줄마다의 오류 (줄 번호는 화면에 보이는 순서, 1부터)
+export function checkNames(rows) {
+  const out = [], errs = [], seen = new Map();
+  (rows || []).forEach((r, i) => {
+    const ko = String(r.ko || "").replace(/\s+/g, " ").trim(), en = String(r.en || "").replace(/\s+/g, " ").trim();
+    if (!ko && !en) return;  // 빈 줄은 건너뜀
+    const at = `${i + 1}번째 줄`;
+    if (!en) { errs.push({ row: i, field: "en", msg: `${at}${ko ? ` ‘${ko}’` : ""}: 영어 이름을 적어 주세요 (학생 화면에는 영어 이름만 나와요)` }); return; }
+    if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름 칸에 한글이 있어요 (‘${en}’)` }); return; }
+    if (!/[A-Za-z]/.test(en) || /[^A-Za-z0-9 .'-]/.test(en)) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름은 영어 글자와 숫자, 점(.)·붙임표(-)·작은따옴표(')만 쓸 수 있어요 (‘${en}’)` }); return; }
+    if (en.length > 24) { errs.push({ row: i, field: "en", msg: `${at}: 영어 이름이 너무 길어요 (24자까지)` }); return; }
+    if (ko && /[^가-힣 ]/.test(ko)) { errs.push({ row: i, field: "ko", msg: `${at}: 한글 이름 칸에는 한글만 적어 주세요 (‘${ko}’)` }); return; }
+    const k = en.toLowerCase();
+    if (seen.has(k)) { errs.push({ row: i, field: "en", msg: `${at}: ‘${en}’ 이름이 ${seen.get(k) + 1}번째 줄과 같아요. 같은 반 안에서는 영어 이름이 달라야 해요 (예: Leo.P, Leo.S)` }); return; }
+    seen.set(k, i);
+    out.push({ ko, en });
+  });
+  if (out.length > 40) errs.push({ row: -1, field: "", msg: "한 반에 40명까지 넣을 수 있어요" });
+  return { list: out, errs };
+}
 
 // ---------- 저장소의 설정 파일 ----------
 export class Listen {

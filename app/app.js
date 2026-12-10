@@ -1,10 +1,11 @@
 // 단어장 만들기 화면
-import { Engine, SPEEDS, VARIANTS, itemState, plain } from "./engine.js?v=28";
-import { Pages, GitHub, SITE, BRAND, readData, setsOf, wordCount, datedRe } from "./site.js?v=28";
-import { displayIpa } from "./g2p.js?v=28";
-import * as A from "./audio.js?v=28";
-import { Books, resolveRange, rangeHint } from "./books.js?v=28";
-import { setupListen } from "./listen-ui.js?v=28";
+import { Engine, SPEEDS, VARIANTS, itemState, plain } from "./engine.js?v=29";
+import { Pages, GitHub, SITE, BRAND, readData, setsOf, wordCount, datedRe } from "./site.js?v=29";
+import { displayIpa } from "./g2p.js?v=29";
+import * as A from "./audio.js?v=29";
+import { Books, resolveRange, rangeHint } from "./books.js?v=29";
+import { setupListen } from "./listen-ui.js?v=29";
+import { checkNames } from "./listen.js?v=29";
 
 const $ = id => document.getElementById(id);
 const SPEED_KO = { normal: "보통", slow: "천천히", very_slow: "아주 천천히" };
@@ -66,7 +67,8 @@ async function init() {
   $("tokenBanner").hidden = !!gh;
 
   await loadClasses();
-  listenUI = setupListen({ $, h, store, pages, getGh: () => gh, getClasses: () => classes, dayLabel, isFuture, openSettings });
+  listenUI = setupListen({ $, h, store, pages, getGh: () => gh, getClasses: () => classes, dayLabel, isFuture, openSettings,
+    editNames: code => openClasses(code, { students: true }), onNames: () => renderClassList() });
   listenUI.start().catch(e => console.error(e));
   loadBookIndex();
   loadDrafts();
@@ -79,7 +81,7 @@ async function init() {
   loadFixes();
   setEngine("발음 사전 불러오는 중", 0.02);
   try {
-    await engine.loadDict("app/dict-us.json?v=28");
+    await engine.loadDict("app/dict-us.json?v=29");
     await engine.loadModels((p, txt) => setEngine(`AI 준비 중 · ${txt}`, 0.05 + 0.95 * p));
     engineReady = true;
     setEngine(engine.device === "webgpu" ? "AI 준비됨 (그래픽 가속)" : "AI 준비됨", 1, "ready");
@@ -388,7 +390,7 @@ async function publishDraft(meta, sc, btn, confirmed = false) {
   if (busy) return;
   if (!gh) return draftMsg("올리려면 먼저 설정에서 GitHub 열쇠를 넣어 주세요.", false);
   const c = classes.find(x => x.code === meta.cls);
-  if (!c) return draftMsg(`반 목록에 ${meta.cls} 반이 없어요. 설정에서 반을 확인해 주세요.`, false);
+  if (!c) return draftMsg(`반 목록에 ${meta.cls} 반이 없어요. 반 관리에서 반을 확인해 주세요.`, false);
   const when = sc.get();
   if (when.error) return draftMsg(when.error, false);
   busy = true; setBusy(true); btn.textContent = "올리는 중…"; draftMsg("");
@@ -495,7 +497,7 @@ function renderBookBox() {
   const all = bookIdx.books, mine = (bookIdx.classes[c.code] || []).filter(id => all[id]);
   if (!mine.length) {
     return bookMsg("info", "이 반에는 연결된 단어장이 없어요. 지금처럼 아래 2번 칸에 단어를 붙여넣으시면 돼요.",
-      h("button", { class: "btn ghost small", type: "button", onclick: openSettings }, "설정에서 단어장 연결하기"));
+      h("button", { class: "btn ghost small", type: "button", onclick: () => openClasses(c.code) }, "반 관리에서 단어장 연결하기"));
   }
   const others = Object.keys(all).filter(id => !mine.includes(id));
   $("bookSel").replaceChildren(...mine.map(id => h("option", { value: id }, all[id].book)),
@@ -548,30 +550,6 @@ async function importRange(confirmed = false) {
   }
   saveLastRange(c.code, id, rng); saveDraft(); clearDone(); showErr("");
   bookMsg("ok", `✓ ${rng}에서 단어 ${r.items.length}개를 가져왔어요.${titleNote} 고칠 게 있으면 아래 2번 칸에서 고친 다음 발음 만들기를 눌러 주세요.`);
-}
-
-// 설정 → 반 목록: 반마다 쓰는 단어장
-function bookPicker(c) {
-  if (!gh || !bookIdx) return null;
-  const cur = (bookIdx.classes[c.code] || []).find(id => bookIdx.books[id]) || "";
-  const sel = h("select", { "aria-label": `${c.name} 단어장` }, h("option", { value: "" }, "연결 안 함"),
-    ...Object.entries(bookIdx.books).map(([id, b]) => h("option", { value: id }, b.book)));
-  sel.value = cur;
-  sel.addEventListener("change", () => setClassBook(c, sel.value, sel, cur));
-  return h("span", { class: "book" }, "단어장", sel);
-}
-async function setClassBook(c, id, sel, prev) {
-  sel.disabled = true;
-  const name = id ? bookIdx.books[id].book : "연결 안 함";
-  classMsg(`${c.name} 단어장을 바꾸는 중…`);
-  try {
-    bookIdx = await books.setClassBook(c.code, id, `${c.name} 단어장: ${name} (단어장 앱)`);
-    classMsg(`${c.name}: ${id ? `“${name}”${ro(name)} 바꿨어요.` : "단어장 연결을 끊었어요."}`, true);
-    renderBookBox(); renderClassList();
-  } catch (e) {
-    console.error(e); sel.value = prev; sel.disabled = false;
-    classMsg("단어장을 바꾸지 못했어요: " + (e.message || e), false);
-  }
 }
 
 // ---------- 임시 저장 ----------
@@ -968,49 +946,251 @@ $("clearToken").addEventListener("click", () => {
   $("tokenStatus").textContent = "이 브라우저에서 열쇠를 지웠어요."; $("tokenStatus").className = "status";
 });
 
+// ---------- 반 관리 (2026-12-10): 반마다 이름·주소·학생·단어장을 한 창에서 ----------
+// 학생 이름: Words-Books/students.json(한글+영어) + 공개 listen.json(영어만) — listen-ui.js 의 saveNames 로 저장
+// 단어장: Words-Books/books/index.json 의 classes[반코드] = [단어장 id, …] (앞이 '단어장에서 가져오기'에 먼저 나옴)
+const cmDlg = $("classesDlg");
+const cmEdit = {};   // 반코드 → 고치는 중인 학생 표 [{ ko, en }] (창을 다시 그려도 적던 것이 남게)
+const cmNote = {};   // 반코드 → { text, ok } 그 반 칸 아래 알림
+const cmBusy = new Set();  // 저장 중인 반코드 (그동안 그 반 단추 잠금)
+// 저장은 한 번에 하나씩: students.json·books/index.json 은 여러 반이 한 파일을 같이 써서, 두 반을 동시에 저장하면 먼저 저장한 것이 덮일 수 있다
+let cmQueue = Promise.resolve();
+const cmRun = fn => (cmQueue = cmQueue.then(fn, fn));
+function openClasses(code, opts = {}) {
+  if (opts.students && code && !cmEdit[code] && listenUI && listenUI.state().ready) cmEdit[code] = studentRows(code);
+  if (!cmDlg.open) cmDlg.showModal();
+  renderClassList();
+  const li = code && $("cm-" + code);
+  if (li) {
+    li.scrollIntoView({ block: "start" });
+    const first = li.querySelector(opts.students ? ".sedit input" : "button");
+    if (first) first.focus({ preventScroll: true });
+  }
+}
+$("openClasses").addEventListener("click", () => openClasses());
+$("setOpenClasses").addEventListener("click", () => { dlg.close(); openClasses(); });
+// 저장하지 않은 학생 표가 있으면 한 번은 알려 주고 닫지 않는다 (다시 누르면 닫힘 · 적던 것은 다시 열면 그대로)
+let cmWarned = false;
+function cmMayClose() {
+  const open = Object.keys(cmEdit).map(code => (classes.find(c => c.code === code) || { name: code }).name);
+  if (!open.length || cmWarned) { cmWarned = false; return true; }
+  cmWarned = true;
+  classMsg(`저장하지 않은 학생 이름이 있어요 (${open.join(", ")}). ‘저장’을 누르거나 ‘취소’해 주세요. 그냥 닫으려면 닫기를 한 번 더 누르세요 (적던 것은 다시 열면 남아 있어요).`, false);
+  $("classStatus").scrollIntoView({ block: "nearest" });
+  return false;
+}
+$("closeClasses").addEventListener("click", () => { if (cmMayClose()) cmDlg.close(); });
+cmDlg.addEventListener("cancel", e => { if (!cmMayClose()) e.preventDefault(); });
+cmDlg.addEventListener("close", () => { cmWarned = false; classMsg(""); });
+$("cmKeyBtn").addEventListener("click", () => { cmDlg.close(); openSettings(); });
+
+const studentRows = code => listenUI.names(code).map(s => ({ ko: s.ko || "", en: s.en }));
+const setNote = (code, text, ok) => { if (text) cmNote[code] = { text, ok }; else delete cmNote[code]; };
+
 function renderClassList() {
-  $("classList").replaceChildren(...classes.map(c => {
-    const li = h("li", {});
-    const view = () => li.replaceChildren(
-      h("b", {}, c.name), h("code", {}, `${SITE}${c.code}.html`),
+  const list = $("classList");
+  $("cmNoKey").hidden = !!gh;
+  const st = listenUI ? listenUI.state() : { ready: false };
+  const total = st.ready ? classes.reduce((n, c) => n + listenUI.names(c.code).length, 0) : null;
+  $("cmSum").textContent = `${classes.length}개 반` + (total != null ? ` · 학생 ${total}명` : "");
+  // 열려 있는 반 칸(입력 중인 것)은 그대로 두려고 칸마다 새로 만든다
+  list.replaceChildren(...classes.map(classCard));
+}
+function refreshCard(code) {
+  const c = classes.find(x => x.code === code), old = $("cm-" + code);
+  if (c && old) old.replaceWith(classCard(c));
+  const st = listenUI ? listenUI.state() : { ready: false };
+  if (st.ready) $("cmSum").textContent = `${classes.length}개 반 · 학생 ${classes.reduce((n, x) => n + listenUI.names(x.code).length, 0)}명`;
+}
+
+function classCard(c) {
+  const li = h("li", { id: "cm-" + c.code });
+  const head = h("div", { class: "chead" });
+  const addr = () => h("a", { class: "addr", href: `${SITE}${c.code}.html`, target: "_blank", rel: "noopener", title: `${SITE}${c.code}.html` }, `${c.code}.html ↗`);
+  const view = () => head.replaceChildren(
+    h("b", {}, c.name), addr(),
+    h("span", { class: "acts" },
+      h("button", { class: "btn quiet small", type: "button", onclick: edit }, "이름 바꾸기"),
+      h("button", { class: "btn quiet small", type: "button", onclick: editCode }, "주소 바꾸기"),
+      h("button", { class: "btn quiet small", type: "button", onclick: () => saveQr(c) }, "QR 저장"),
+      h("button", { class: "btn quiet small", type: "button", onclick: askRemove }, "목록에서 빼기")));
+  const edit = () => {
+    const inp = h("input", { type: "text", value: c.name, "aria-label": `${c.name} 새 이름` });
+    head.replaceChildren(inp, addr(), h("span", { class: "acts" },
+      h("button", { class: "btn small", type: "button", onclick: () => renameClass(c, inp.value.trim()) }, "바꾸기"),
+      h("button", { class: "btn quiet small", type: "button", onclick: view }, "취소")));
+    inp.focus(); inp.select();
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") renameClass(c, inp.value.trim()); if (e.key === "Escape") { e.preventDefault(); view(); } });
+  };
+  const editCode = () => {
+    const inp = h("input", { type: "text", value: c.code, "aria-label": `${c.name} 새 주소 코드`, style: "max-width:140px" });
+    head.replaceChildren(h("b", {}, c.name),
+      h("span", { class: "ask" }, `새 주소: ${SITE}`, inp, ".html  (옛 주소로 들어와도 새 주소로 넘어가요)"),
       h("span", { class: "acts" },
-        h("button", { class: "btn quiet small", type: "button", onclick: edit }, "이름 바꾸기"),
-        h("button", { class: "btn quiet small", type: "button", onclick: editCode }, "주소 바꾸기"),
-        h("button", { class: "btn quiet small", type: "button", onclick: () => saveQr(c) }, "QR 저장"),
-        h("button", { class: "btn quiet small", type: "button", onclick: askRemove }, "목록에서 빼기")),
-      bookPicker(c) || "");  // 열쇠가 없으면 단어장 고르기 없음 (null 을 그대로 넣으면 화면에 "null" 글자가 나왔음)
-    const edit = () => {
-      const inp = h("input", { type: "text", value: c.name, "aria-label": `${c.name} 새 이름` });
-      li.replaceChildren(inp, h("code", {}, `${SITE}${c.code}.html`), h("span", { class: "acts" },
-        h("button", { class: "btn small", type: "button", onclick: () => renameClass(c, inp.value.trim()) }, "바꾸기"),
+        h("button", { class: "btn small", type: "button", onclick: () => changeCode(c, inp.value.trim().toLowerCase()) }, "바꾸기"),
         h("button", { class: "btn quiet small", type: "button", onclick: view }, "취소")));
-      inp.focus(); inp.select();
-      inp.addEventListener("keydown", e => { if (e.key === "Enter") renameClass(c, inp.value.trim()); if (e.key === "Escape") view(); });
-    };
-    const editCode = () => {
-      const inp = h("input", { type: "text", value: c.code, "aria-label": `${c.name} 새 주소 코드`, style: "max-width:140px" });
-      li.replaceChildren(h("b", {}, c.name),
-        h("span", { class: "ask" }, `새 주소: ${SITE}`, inp, ".html  (옛 주소로 들어와도 새 주소로 넘어가요)"),
-        h("span", { class: "acts" },
-          h("button", { class: "btn small", type: "button", onclick: () => changeCode(c, inp.value.trim().toLowerCase()) }, "바꾸기"),
-          h("button", { class: "btn quiet small", type: "button", onclick: view }, "취소")));
-      inp.focus(); inp.select();
-      inp.addEventListener("keydown", e => { if (e.key === "Enter") changeCode(c, inp.value.trim().toLowerCase()); if (e.key === "Escape") view(); });
-    };
-    const askRemove = () => li.replaceChildren(
-      h("span", { class: "ask" }, `${c.name}을(를) 반 목록에서 뺄까요? 이미 올린 단어장과 공지한 주소는 그대로 열려요.`),
-      h("span", { class: "acts" },
-        h("button", { class: "btn small", type: "button", onclick: () => removeClass(c) }, "빼기"),
-        h("button", { class: "btn quiet small", type: "button", onclick: view }, "취소")));
-    view();
-    return li;
+    inp.focus(); inp.select();
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") changeCode(c, inp.value.trim().toLowerCase()); if (e.key === "Escape") { e.preventDefault(); view(); } });
+  };
+  const askRemove = () => head.replaceChildren(
+    h("b", {}, c.name),
+    h("span", { class: "ask" }, `${c.name}을(를) 반 목록에서 뺄까요? 이미 올린 단어장과 공지한 주소는 그대로 열려요.`),
+    h("span", { class: "acts" },
+      h("button", { class: "btn small", type: "button", onclick: () => removeClass(c) }, "빼기"),
+      h("button", { class: "btn quiet small", type: "button", onclick: view }, "취소")));
+  view();
+  li.append(head);
+  if (gh) li.append(studentsRow(c), booksRow(c));
+  const note = cmNote[c.code];
+  li.append(h("p", { class: "cst status" + (note && note.ok === true ? " ok" : note && note.ok === false ? " bad" : ""), role: "status" }, note ? note.text : ""));
+  if (cmBusy.has(c.code)) li.querySelectorAll("button, input, select, textarea").forEach(x => { x.disabled = true; });
+  return li;
+}
+
+// ----- 학생 -----
+function studentsRow(c) {
+  const st = listenUI ? listenUI.state() : { ready: false };
+  const row = h("div", { class: "crow" }, h("span", { class: "k" }, "학생"));
+  if (!st.ready) {
+    row.append(h("span", { class: "v" }, h("span", { class: "none" }, st.err ? "학생 이름을 읽지 못했어요: " + (st.err.message || st.err) : "불러오는 중…")));
+    return row;
+  }
+  const names = listenUI.names(c.code);
+  row.append(h("span", { class: "v" }, names.length
+    ? [h("b", {}, `${names.length}명 `), ...names.map(s => h("span", { class: "stu" }, h("span", { lang: "en" }, s.en), s.ko ? h("small", {}, s.ko) : null))]
+    : h("span", { class: "none" }, "아직 없어요 · 이름을 넣으면 학생 화면에서 이름을 고르고, 누가 들었는지 볼 수 있어요")));
+  if (cmEdit[c.code]) row.append(h("span", {}), studentEditor(c));
+  else row.append(h("button", { class: "btn ghost small", type: "button", onclick: () => { cmEdit[c.code] = studentRows(c.code); setNote(c.code); refreshCard(c.code); $("cm-" + c.code).querySelector(".sedit input").focus(); } }, names.length ? "학생 고치기" : "학생 넣기"));
+  return row;
+}
+
+function studentEditor(c) {
+  const rows = cmEdit[c.code];
+  if (!rows.length) rows.push({ ko: "", en: "" }, { ko: "", en: "" }, { ko: "", en: "" });
+  const box = h("div", { class: "sedit" });
+  const tbody = h("tbody");
+  const errs = h("div", { class: "errs", role: "alert", style: "white-space:pre-line" });
+  const warn = h("div", { class: "warn", role: "alert" });
+  let confirmed = false;
+  const drawRows = () => tbody.replaceChildren(...rows.map((r, i) => {
+    const ko = h("input", { type: "text", class: "ko", value: r.ko, "aria-label": `${i + 1}번째 학생 한글 이름`, autocomplete: "off", spellcheck: "false" });
+    const en = h("input", { type: "text", class: "en", value: r.en, lang: "en", "aria-label": `${i + 1}번째 학생 영어 이름`, autocomplete: "off", spellcheck: "false" });
+    ko.addEventListener("input", () => { r.ko = ko.value; ko.removeAttribute("aria-invalid"); confirmed = false; warn.replaceChildren(); });
+    en.addEventListener("input", () => { r.en = en.value; en.removeAttribute("aria-invalid"); confirmed = false; warn.replaceChildren(); });
+    en.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (i === rows.length - 1) addRow(); else tbody.querySelectorAll("input.ko")[i + 1].focus(); } });
+    ko.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); en.focus(); } });
+    return h("tr", {}, h("td", { class: "n" }, i + 1), h("td", {}, ko), h("td", {}, en),
+      h("td", { class: "x" }, h("button", { class: "btn quiet small", type: "button", "aria-label": `${i + 1}번째 학생 줄 빼기`,
+        onclick: () => { rows.splice(i, 1); if (!rows.length) rows.push({ ko: "", en: "" }); confirmed = false; warn.replaceChildren(); drawRows(); } }, "빼기")));
   }));
+  const addRow = () => { rows.push({ ko: "", en: "" }); drawRows(); tbody.querySelectorAll("input.ko")[rows.length - 1].focus(); };
+  // 여러 명 붙여 넣기: 한 줄에 한 명 "홍길동 Tom" (예전 '이름 고치기'와 같은 모양)
+  const paste = h("textarea", { "aria-label": "여러 명 붙여 넣기 (한 줄에 한 명)", placeholder: "한 줄에 한 명씩, 예:\n홍길동 Tom\n김영희 Amy", spellcheck: "false", hidden: true });
+  const pasteGo = h("button", { class: "btn small", type: "button", hidden: true, onclick: () => {
+    const lines = paste.value.split(/\r?\n/).map(t => t.replace(/ /g, " ").trim()).filter(Boolean);
+    if (!lines.length) return paste.focus();
+    const add = lines.map(t => ({ ko: (t.match(/[가-힣]+/g) || []).join(" "), en: t.replace(/[가-힣]+/g, " ").replace(/\s+/g, " ").trim() }));
+    for (let k = rows.length - 1; k >= 0 && !rows[k].ko.trim() && !rows[k].en.trim(); k--) rows.pop();  // 끝의 빈 줄은 치우고 붙임
+    rows.push(...add); paste.value = ""; paste.hidden = pasteGo.hidden = true; confirmed = false; drawRows();
+  } }, "표에 넣기");
+  const save = h("button", { class: "btn", type: "button", onclick: () => saveStudents(c, rows, { errs, warn, tbody, confirmed: () => confirmed, confirm: () => { confirmed = true; } }) }, "저장");
+  drawRows();
+  box.append(
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", { class: "n" }, ""), h("th", { scope: "col" }, "한글 이름"), h("th", { scope: "col" }, "영어 이름", h("small", {}, "학생 화면에 나와요")), h("th", {}, ""))), tbody),
+    h("div", { class: "sbar" },
+      h("button", { class: "btn ghost small", type: "button", onclick: addRow }, "+ 학생 한 명 더"),
+      h("button", { class: "btn quiet small", type: "button", onclick: () => { paste.hidden = pasteGo.hidden = !paste.hidden; if (!paste.hidden) paste.focus(); } }, "여러 명 붙여 넣기")),
+    paste, pasteGo,
+    h("p", { class: "note" }, "같은 반 안에서는 영어 이름이 달라야 해요 (예: Leo.P, Leo.S). 한글 이름은 선생님 화면에만 보이고, 학생 화면에는 영어 이름만 나와요."),
+    errs, warn,
+    h("div", { class: "sbar" }, save,
+      h("button", { class: "btn quiet", type: "button", onclick: () => { delete cmEdit[c.code]; setNote(c.code); refreshCard(c.code); } }, "취소")));
+  return box;
+}
+
+async function saveStudents(c, rows, ui) {
+  if (!listenUI) return;
+  const { list, errs } = checkNames(rows);
+  const ins = ui.tbody.querySelectorAll("tr");
+  ins.forEach(tr => tr.querySelectorAll("input").forEach(x => x.removeAttribute("aria-invalid")));
+  for (const e of errs) if (e.row >= 0 && ins[e.row]) { const x = ins[e.row].querySelector(e.field === "ko" ? "input.ko" : "input.en"); if (x) x.setAttribute("aria-invalid", "true"); }
+  ui.errs.textContent = errs.map(e => e.msg).join("\n");
+  if (errs.length) { const bad = ui.tbody.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
+  const old = listenUI.names(c.code);
+  const same = old.length === list.length && old.every((s, i) => s.en === list[i].en && (s.ko || "") === list[i].ko);
+  if (same) { delete cmEdit[c.code]; setNote(c.code, "바뀐 것이 없어요."); refreshCard(c.code); return; }
+  // 영어 이름이 빠지거나 바뀌는 학생: 학생 화면에서 이름을 다시 골라야 하고, 지난 기록은 옛 이름으로 남는다 → 한 번 묻기
+  const keep = new Set(list.map(s => s.en.toLowerCase()));
+  const gone = old.filter(s => !keep.has(s.en.toLowerCase()));
+  if (gone.length && !ui.confirmed()) {
+    const renamed = gone.map(s => { const n = s.ko && list.find(x => x.ko === s.ko && !old.some(o => o.en.toLowerCase() === x.en.toLowerCase())); return n ? `${s.ko}: ${s.en} → ${n.en}` : `${s.ko ? s.ko + " " : ""}${s.en} (빠짐)`; });
+    ui.warn.replaceChildren(
+      h("b", {}, list.length ? "영어 이름이 바뀌거나 빠지는 학생이 있어요: " : "이 반 학생 이름을 모두 지워요. "), renamed.join(", "), h("br"),
+      list.length
+        ? "이 학생은 학생 화면에서 이름을 한 번 다시 골라야 하고, 지금까지 들은 기록은 구글 시트에 옛 이름으로 남아요(‘누가 들었나요?’에는 새 이름으로 다시 들은 것부터 보여요). "
+        : "이 반 학생 화면에서는 이름 고르기와 듣기 기록이 꺼져요. 구글 시트에 쌓인 기록은 그대로 남아요. ",
+      h("button", { class: "btn small", type: "button", onclick: () => { ui.confirm(); saveStudents(c, rows, ui); } }, "그래도 저장"));
+    return;
+  }
+  cmBusy.add(c.code); setNote(c.code, "저장하는 중…"); refreshCard(c.code);
+  await cmRun(async () => { try {
+    await listenUI.saveNames(c.code, list, c.name);
+    delete cmEdit[c.code];
+    const sheet = listenUI.state().connected ? "" : " (구글 시트를 연결하면 학생 화면에 이름 고르기가 나와요 — 설정에서 연결)";
+    setNote(c.code, list.length ? `학생 ${list.length}명을 저장했어요. 학생 화면에는 1~2분 뒤 반영돼요.${sheet}` : "학생 이름을 모두 지웠어요. 학생 화면에는 1~2분 뒤 반영돼요.", true);
+  } catch (e) {
+    console.error(e);
+    setNote(c.code, "저장하지 못했어요: " + (e.message || e) + " · 적던 것은 그대로 있으니 다시 ‘저장’을 눌러 주세요.", false);
+  } finally { cmBusy.delete(c.code); refreshCard(c.code); } });
+}
+
+// ----- 단어장 -----
+function booksRow(c) {
+  const row = h("div", { class: "crow" }, h("span", { class: "k" }, "단어장"));
+  if (bookIdxErr) { row.append(h("span", { class: "v" }, h("span", { class: "none" }, "단어장 저장소(Words-Books)를 읽지 못했어요."))); return row; }
+  if (!bookIdx) { row.append(h("span", { class: "v" }, h("span", { class: "none" }, "불러오는 중…"))); return row; }
+  const all = bookIdx.books, mine = (bookIdx.classes[c.code] || []).filter(id => all[id]);
+  const label = id => all[id].book;
+  const move = (i, d) => { const ids = mine.slice(); [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; changeBooks(c, ids, `${label(mine[i])} ${d < 0 ? "위로" : "아래로"}`, `“${label(mine[i])}”${ro(label(mine[i]))} ${i + d + 1}번째로 옮겼어요.`); };
+  const v = h("span", { class: "v" });
+  if (mine.length) {
+    v.append(h("ol", { class: "bk" }, ...mine.map((id, i) => h("li", {},
+      h("span", { class: "no", "aria-hidden": "true" }, i + 1),
+      h("span", { class: "nm" }, label(id), h("small", {}, [all[id].sections, all[id].words ? `${all[id].words}단어` : ""].filter(Boolean).join(" · "))),
+      h("span", { class: "ops" },
+        h("button", { class: "btn quiet small arrow", type: "button", disabled: i === 0, "aria-label": `${label(id)} 위로`, title: "위로", onclick: () => move(i, -1) }, "↑"),
+        h("button", { class: "btn quiet small arrow", type: "button", disabled: i === mine.length - 1, "aria-label": `${label(id)} 아래로`, title: "아래로", onclick: () => move(i, 1) }, "↓"),
+        h("button", { class: "btn quiet small", type: "button", "aria-label": `${label(id)} 빼기`,
+          onclick: () => changeBooks(c, mine.filter(x => x !== id), `${label(id)} 뺌`, `“${label(id)}”${ro(label(id))} 이 반 단어장에서 뺐어요. 단어장 자체는 그대로 있어서 언제든 다시 넣을 수 있어요.`) }, "빼기"))))));
+  } else v.append(h("span", { class: "none" }, "연결된 단어장이 없어요 · 단어를 직접 붙여넣어 올리면 돼요"));
+  const others = Object.keys(all).filter(id => !mine.includes(id)).sort((a, b) => label(a).localeCompare(label(b), "ko"));
+  if (others.length) {
+    const sel = h("select", { "aria-label": `${c.name}에 넣을 단어장` }, h("option", { value: "" }, "단어장 고르기…"), ...others.map(id => h("option", { value: id }, label(id))));
+    const add = h("button", { class: "btn ghost small", type: "button", disabled: true, onclick: () => { const id = sel.value; if (id) changeBooks(c, [...mine, id], `${label(id)} 넣음`, `“${label(id)}”${ro(label(id))} 넣었어요${mine.length ? ` (${mine.length + 1}번째)` : ""}.`); } }, "넣기");
+    sel.addEventListener("change", () => { add.disabled = !sel.value; });
+    v.append(h("div", { class: "bkadd" }, sel, add));
+  }
+  row.append(v);
+  return row;
+}
+
+async function changeBooks(c, ids, what, done) {
+  if (!books) return;
+  cmBusy.add(c.code); setNote(c.code, "단어장 저장하는 중…"); refreshCard(c.code);
+  await cmRun(async () => { try {
+    bookIdx = await books.setClassBooks(c.code, ids, `${c.name} 단어장: ${what} (반 관리)`);
+    setNote(c.code, done, true);
+    renderBookBox();
+  } catch (e) {
+    console.error(e);
+    setNote(c.code, "단어장을 바꾸지 못했어요: " + (e.message || e), false);
+  } finally { cmBusy.delete(c.code); refreshCard(c.code); } });
 }
 
 function classMsg(msg, ok, extra) {
   const st = $("classStatus");
   st.replaceChildren(msg, ...(extra ? [" ", extra] : []));
-  st.className = "status " + (ok === true ? "ok" : ok === false ? "bad" : "");
+  st.className = "status cmstat " + (ok === true ? "ok" : ok === false ? "bad" : "");
 }
 
 // 반 이름 바꾸기: 주소(코드)는 그대로, 반 목록·첫 화면·그 반의 모든 단어장 페이지 이름을 바꾼다.
@@ -1084,12 +1264,31 @@ async function changeCode(c, code) {
       files[`${code}.html`] = pages.emptyClassPage(target);
     }
     files[`${oldCode}.html`] = pages.redirectPage(`${code}.html`);
+    // 학생 이름(공개 listen.json 의 영어 이름)도 새 코드로 (2026-12-10: 반 관리에서 보니 주소를 바꾸면 학생·단어장이 사라져 보였음)
+    const pub = await gh.getText("listen.json");
+    let moveNames = false;
+    if (pub) { const o = JSON.parse(pub); if (o.classes && o.classes[oldCode]) { o.classes[code] = o.classes[oldCode]; delete o.classes[oldCode]; files["listen.json"] = JSON.stringify(o, null, 1) + "\n"; moveNames = true; } }
     await gh.commit(files, `${target.name} 주소 바꿈: ${oldCode}.html → ${code}.html (단어장 앱)`);
+    // 비공개 쪽(Words-Books): 학생 이름(한글+영어)과 단어장 연결도 새 코드로 — students.json·books/index.json 은 여러 반이 같이 써서 차례로
+    let moveErr = null;
+    await cmRun(async () => { try {
+      const wb = gh.other("Words-Books"), wf = {};
+      for (const f of ["students.json", "books/index.json"]) {
+        const t = await wb.getText(f); if (!t) continue;
+        const o = JSON.parse(t);
+        if (o.classes && o.classes[oldCode]) { o.classes[code] = o.classes[oldCode]; delete o.classes[oldCode]; wf[f] = JSON.stringify(o, null, 1) + "\n"; }
+      }
+      if (Object.keys(wf).length) await wb.commit(wf, `${target.name} 주소 바꿈 ${oldCode} → ${code}: 학생 이름·단어장 연결도 옮김 (단어장 앱)`);
+    } catch (e) { console.error(e); moveErr = e; } });
+    loadBookIndex();
+    if (listenUI) listenUI.start().catch(e => console.error(e));
     const wasSelected = $("cls").value === oldCode;
     await loadClasses();
     if (wasSelected) $("cls").value = code;
     saveDraft(); onClassChange();
-    classMsg(`${target.name} 주소를 바꿨어요: ${SITE}${code}.html (1~2분 뒤 열려요). 옛 주소와 옛 QR로 들어와도 새 주소로 넘어가요. 앞으로는 새 QR을 공지해 주세요.`, true,
+    classMsg(`${target.name} 주소를 바꿨어요: ${SITE}${code}.html (1~2분 뒤 열려요). 옛 주소와 옛 QR로 들어와도 새 주소로 넘어가요. 앞으로는 새 QR을 공지해 주세요.`
+      + (moveNames ? " ‘누가 들었나요?’ 기록은 새 주소로 들은 것부터 보여요." : "")
+      + (moveErr ? ` 다만 학생 이름·단어장 연결을 새 주소로 옮기지 못했어요(${moveErr.message || moveErr}). 반 관리에서 다시 넣어 주세요.` : ""), !moveErr,
       h("button", { class: "btn small", type: "button", onclick: () => saveQr(target) }, "새 주소 QR 저장"));
   } catch (e) { console.error(e); classMsg("주소를 바꾸지 못했어요: " + (e.message || e), false); }
 }

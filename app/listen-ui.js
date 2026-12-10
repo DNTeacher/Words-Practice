@@ -1,9 +1,10 @@
 // 선생님 앱: '누가 들었나요?' 칸 + 학생 이름 고치기 + 설정의 구글 시트 연결 (2026-11-13)
-import { Listen, appsScript, newKey, isWebAppUrl, cleanUrl, parseNames, formatNames, cellState, latestSets, shortTime } from "./listen.js?v=28";
+import { Listen, appsScript, newKey, isWebAppUrl, cleanUrl, cellState, latestSets, shortTime } from "./listen.js?v=29";
 
 const PENDING_KEY = "wp-listen-key-pending";
 
-export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, isFuture, openSettings }) {
+// editNames(code): 반 관리 창에서 그 반 학생 고치기를 연다 (2026-12-10, 예전에는 이 칸 안의 글상자) · onNames(): 학생 이름을 새로 읽었을 때
+export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, isFuture, openSettings, editNames, onNames }) {
   let L = null, loadErr = null, seq = 0;
   const card = $("listenCard");
   const cls = () => getClasses().find(c => c.code === $("listenCls").value);
@@ -20,6 +21,7 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
     if (!gh) return;
     L = new Listen(gh);
     try { await L.load(); loadErr = null; } catch (e) { loadErr = e; }
+    if (onNames) onNames();
     renderSelect();
     renderSettings();
     await show();
@@ -38,7 +40,6 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
   // ---------- 표 ----------
   async function show() {
     const my = ++seq, c = cls();
-    $("namesEdit").hidden = true;
     $("listenTable").replaceChildren(); $("listenSum").replaceChildren(); status($("listenStatus"), "");
     if (loadErr) { status($("listenStatus"), "설정을 읽지 못했어요: " + (loadErr.message || loadErr), false); return; }
     if (!c) return;
@@ -110,31 +111,16 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
     }
   }
 
-  // ---------- 학생 이름 ----------
-  $("listenEditNames").addEventListener("click", () => {
-    const c = cls(); if (!c || !L) return;
-    $("namesFor").textContent = c.name;
-    $("namesText").value = formatNames(L.namesOf(c.code));
-    $("namesErr").textContent = "";
-    $("namesEdit").hidden = false;
-    $("namesText").focus();
-  });
-  $("namesCancel").addEventListener("click", () => { $("namesEdit").hidden = true; });
-  $("namesSave").addEventListener("click", async () => {
-    const c = cls(); if (!c || !L) return;
-    const { list, errs } = parseNames($("namesText").value);
-    if (errs.length) { $("namesErr").textContent = errs.join("\n"); return; }
-    if (!list.length && L.namesOf(c.code).length && !confirm(`${c.name}의 학생 이름을 모두 지울까요? 이 반 학생 화면에서는 이름 고르기와 기록이 꺼져요.`)) return;
-    $("namesSave").disabled = true; status($("listenStatus"), "저장하는 중…");
-    try {
-      await L.saveNames(c.code, list, c.name);
-      renderSelect(); $("listenCls").value = c.code;
-      await show();
-      status($("listenStatus"), `${c.name} 학생 ${list.length}명을 저장했어요. 학생 화면에는 1~2분 뒤에 반영돼요.`, true);
-    } catch (e) {
-      $("namesErr").textContent = "저장하지 못했어요: " + (e.message || e);
-    } finally { $("namesSave").disabled = false; }
-  });
+  // ---------- 학생 이름: 반 관리 창에서 고친다 (2026-12-10) ----------
+  $("listenEditNames").addEventListener("click", () => { const c = cls(); if (c && editNames) editNames(c.code); });
+  // 반 관리 창이 쓰는 저장: 비공개(한글+영어) → 공개(영어만), 저장 뒤 이 칸도 새로
+  async function saveNames(code, list, clsName) {
+    if (!L) throw new Error("먼저 GitHub 열쇠를 넣어 주세요.");
+    await L.saveNames(code, list, clsName);
+    renderSelect();
+    if ($("listenCls").value === code || !cls()) $("listenCls").value = code;
+    await show();
+  }
 
   $("listenCls").addEventListener("change", show);
   $("listenRefresh").addEventListener("click", async () => { if (L) { try { await L.load(); loadErr = null; } catch (e) { loadErr = e; } } renderSettings(); show(); });
@@ -190,5 +176,12 @@ export function setupListen({ $, h, store, pages, getGh, getClasses, dayLabel, i
     finally { $("disconnectListen").disabled = false; }
   });
 
-  return { start, refreshClasses: () => { if (L) { renderSelect(); show(); } } };
+  return {
+    start, saveNames,
+    refreshClasses: () => { if (L) { renderSelect(); show(); } },
+    // 반 관리 창: 학생 이름 읽기 (ready: 저장소에서 읽었는지, err: 읽지 못한 까닭)
+    names: code => (L && L.students ? L.namesOf(code) : []),
+    state: () => ({ ready: !!(L && L.students && !loadErr), err: loadErr, connected: !!(L && L.connected) }),
+    show: code => { if (!L) return; $("listenCls").value = code; show(); },
+  };
 }

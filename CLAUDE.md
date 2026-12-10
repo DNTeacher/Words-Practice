@@ -1,4 +1,4 @@
-# 들어Voca — Claude Code 안내 (CLAUDE.md, 2026-11-13)
+# 들어Voca — Claude Code 안내 (CLAUDE.md, 2026-11-13 · 마지막 고침 2026-12-10)
 
 > 이 저장소(Words-Practice)가 최종 코드예요. 학생 페이지 틀 원본과 Python 도구는 `tools/`, 자세한 설계 기록은 `tools/DESIGN.md`.
 > 한글 학생 이름(`Words-Books/students.json`)과 듣기 기록 열쇠(`Words-Books/listen.json`)는 비공개 저장소에만 있어요. 이 공개 저장소에 넣지 마세요.
@@ -23,7 +23,7 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 - 학생 페이지 틀의 원본은 `tools/template.html` → 저장소 폴더에서 `python3 tools/export_app_templates.py .` 로 `app/student.html`, `app/list-page.html` 생성 (`app/student.html`을 직접 고치지 말고 `tools/template.html`을 고친 뒤 내보내기). `tools/make_site.py`는 같은 틀을 쓰는 Python 판(예전 방식·비교용).
 
 **꼭 지킬 것**
-1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=28** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
+1. `app/` 파일이나 `teacher.html`을 고치면 버전 꼬리표 `?v=N`을 **전부** 하나 올린다 (teacher.html, app/*.js 의 import, dict 주소, engine.js 의 worker.js 주소). 현재 **v=29** (who.html·app/who.js 의 꼬리표도 같이). (GitHub Pages 캐시 10분 때문)
 2. 비밀은 공개 저장소·학생 페이지 코드에 넣지 않는다: 선생님 GitHub 토큰은 선생님 브라우저 localStorage(`wp-gh-token`)에만, 듣기 기록 KEY는 `Words-Books/listen.json`에만. 한글 학생 이름은 `Words-Books/students.json`에만, 공개 `listen.json`에는 영어 이름만.
 3. 날짜 칸 = **숙제 날짜**. 반 주소 맨 위는 가장 최근 숙제 날짜의 단어장. 같은 날짜+같은 제목(다음 시험 칸) = 바꾸기, 제목이 다르면 여러 개.
 4. 선생님이 준 단어장 내용(뜻 등)은 함부로 고치지 않는다. 영어 철자 오타만 고치고 단어장 JSON의 `fixes`에 기록, 선생님께 알린다.
@@ -44,13 +44,27 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
   - **★ 준비해 둔 단어장** (v=16): 미리 만들어 둔 단어장 목록 → 미리 보기·고치기·올리기·지우기
   - **1 반과 날짜**: 반 / 숙제 날짜 / 다음 시험 (+ 단어장에서 가져오기: 범위 적기 → 단어·뜻 자동 입력)
   - **2 단어와 뜻** → 발음 만들기(브라우저 AI) → 단어마다 확인·다른 소리 고르기 → 올리기 / 예약 / 준비해 두기
-  - 설정: GitHub 열쇠, **듣기 기록 — 구글 시트 연결**(v=23), **휴대폰으로 ‘누가 들었나요?’ 보기**(v=26, who.html QR), 반 목록(추가·이름 바꾸기·주소 바꾸기·빼기)
+  - 위 오른쪽 **반 관리** (v=29): 반마다 이름·주소(바꾸기·QR·빼기) + **학생**(한글/영어 칸 표, 여러 명 붙여 넣기) + **단어장 여러 개**(넣기·빼기·↑↓ 순서) + 반 추가. ‘누가 들었나요?’의 **이름 고치기**도 이 창의 그 반 표를 연다
+  - 설정: GitHub 열쇠, **듣기 기록 — 구글 시트 연결**(v=23), **휴대폰으로 ‘누가 들었나요?’ 보기**(v=26, who.html QR), 반 관리 열기 단추
 - **휴대폰 페이지** `who.html` + `app/who.js` (v=26): '누가 들었나요?'만 보는 가벼운 페이지(발음 AI 안 불러옴). 아이폰 홈 화면에 '들어Voca'로 추가(`app/icons/who-*.png`, `who.webmanifest`). 열쇠는 같은 localStorage `wp-gh-token`이지만 아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 한 번 더 넣는다. 마지막에 본 반 `wp-who-cls`
 - **학생 페이지**: 단어를 누르면 발음, 모두 듣기. (v=23) 반에 이름이 있고 구글 시트가 연결돼 있으면 처음에 "누가 듣나요?"로 이름 고르기 → 끝까지 들은 단어에 ✓ → 기록이 선생님 구글 시트로.
 
 ---
 
-## 2. 바뀐 내용 (최근 → 예전, 2026-11-09 ~ 11-16)
+## 2. 바뀐 내용 (최근 → 예전, 2026-11-09 ~ 12-10)
+
+### v=29 (12-10) 반 관리 창 — 반마다 학생·단어장을 한 곳에서
+선생님 요청: "반 구성이랑 반마다 학생을 선생님 화면에서 고칠 수 있게". 예전에는 반 이름·주소는 설정, 학생 이름은 '누가 들었나요?' 칸의 글상자, 단어장은 설정에서 **한 개만** 고를 수 있었음(2~3개인 반은 두 번째 단어장을 넣거나 뺄 방법이 없었음).
+| 파일 | 바뀐 부분 |
+|---|---|
+| `teacher.html` | 위 오른쪽 `#openClasses`(반 관리). 새 창 `#classesDlg`(`dialog.wide`, 860px): 제목 옆 요약 `#cmSum`, 머리 안 알림 `#classStatus`(길게 내려도 보이게), 반 카드 목록 `#classList`(`.classes.cm`), 반 추가(`#newName`·`#newCode`·`#addClass`, 설정에서 옮김), 열쇠 없음 안내 `#cmNoKey`. 설정의 '반 목록' 칸 → '반 관리 열기'(`#setOpenClasses`). '누가 들었나요?' 칸의 이름 글상자(`#namesEdit`) 지움. CSS `/* 반 관리 */`, 예전 `.classes li` 규칙은 `.classes > li`로 |
+| `app/app.js` | `bookPicker`/`setClassBook` 지우고 반 관리 묶음(`openClasses`, `renderClassList`, `refreshCard`, `classCard`, `studentsRow`, `studentEditor`, `saveStudents`, `booksRow`, `changeBooks`). 저장은 `cmRun` 줄 세우기로 **한 번에 하나씩**(students.json·books/index.json 을 여러 반이 같이 써서, 동시에 저장하면 앞의 것이 덮임 — 시험으로 확인). 고치던 학생 표는 `cmEdit`에 남아 창을 닫았다 열어도 그대로, 저장 안 하고 닫으면 한 번 알림. 영어 이름이 바뀌거나 빠지는 학생이 있으면 저장 전에 한 번 묻기(학생 화면에서 이름을 다시 골라야 하고, 시트의 지난 기록은 옛 이름으로 남음). `changeCode()`: 주소를 바꾸면 **학생 이름(students.json·공개 listen.json)과 단어장 연결(books/index.json)도 새 코드로 옮김**(예전에는 안 옮겨서 반 관리에서 학생·단어장이 사라져 보였음). 첫 화면 '이 반에는 연결된 단어장이 없어요' 단추 → 반 관리 그 반 |
+| `app/books.js` | `setClassBooks(code, ids, message)`: 반의 단어장 목록을 통째로 (새로 읽어 이 반 줄만 바꿈, 빈 목록이면 줄 지움) |
+| `app/listen.js` | `checkNames(rows)`: 표의 줄마다 확인(영어 이름 필수·영어/숫자/.-'만·24자·반 안 중복(대소문자 무시)·한글 칸은 한글만·40명) → `{ list, errs:[{row, field, msg}] }` |
+| `app/listen-ui.js` | 이름 고치기 → `editNames(code)`(반 관리), 반환에 `names(code)`·`state()`·`saveNames()`, 이름을 읽으면 `onNames()` |
+| 꼬리표 | v=28 → v=29 (teacher.html, who.html, app/*.js 19곳) |
+시험(가짜 GitHub, `Playwright route`로 Git Data API 흉내 + 가짜 구글 시트): 요약 14개 반·22명, 단어장 ↓↑·빼기·넣기 → index.json(반 줄 순서만 바뀜), 이름 없던 반에 4명(표 + 붙여 넣기) → students.json 한글+영어 / 공개 listen.json 영어만·한글·열쇠 없음 / 다른 반 그대로, 잘못 적은 것 3가지 안내·빨간 테두리·저장 안 함, Leo.P → Leo 바꿀 때 묻기, '이름 고치기' → 그 반 표, 닫기 알림, **두 반 동시 저장 둘 다 남음**, 이름·주소 바꾸기·빼기·추가, 학생·단어장 있는 반 주소 바꾸기(e4a → e4c) → 세 파일 모두 옮김, 열쇠 없는 컴퓨터, 390px 가로 넘침 없음, who.html 오류 없음. 진짜 GitHub 에서는 아직 안 눌러 봄.
+메모: 반 정보의 기준 파일 — 반 목록 `Words-Practice/classes.json`, 학생 `Words-Books/students.json`(+ 공개 `listen.json` 영어만), 단어장 연결 `Words-Books/books/index.json` 의 `classes`. 단어장 파일(`books/<id>.json`) 안의 `classes`는 만들 때 적어 둔 메모일 뿐 앱은 읽지 않음.
 
 ### v=28 (12-07) 구글 시트를 로그인 정보 없이 부르기 (구글 계정이 여러 개 로그인된 브라우저)
 선생님 엣지에서 '누가 들었나요?'가 "구글 시트에 연결하지 못했어요" — 웹 앱 주소가 일반 창에서는 안 열리고 InPrivate 창에서는 열림 (구글 계정 여러 개 로그인 → 쿠키가 가는 요청을 구글이 "파일을 열 수 없습니다"로 막음). 학생 페이지도 같은 브라우저에서는 기록이 안 갔음.
@@ -184,7 +198,7 @@ GitHub Pages에 반별 학생 페이지로 올린다. 학생은 카톡으로 받
 ## 4. 남은 일·확인할 것
 
 1. **실제 학생 기록이 시트에 쌓이는지**: 구글 시트 연결(11-13 21:13)과 학생 페이지→시트 연결은 확인함(쓰기 없이). 첫 학생 기록이 들어온 뒤 선생님 앱 표에 잘 나오는지 볼 것.
-2. 나머지 반(초2-Anna, 초5-다엘, 초6-준서, 초6-민우, 초6-한결, 중1-준호, 중1-태민, 중2-정엽, 중2-준현)은 학생 이름이 없어서 기록이 꺼져 있음 → 선생님 앱 "이름 넣기"로 추가하면 됨(코드 수정 필요 없음). 주의: 이 반들의 기존 페이지는 옛 틀이다. 이름을 넣은 뒤 그 반에 새 단어장을 올리면 반 주소는 새 틀로 다시 만들어지지만, 지난 '이 단어장만' 주소들은 옛 틀로 남는다 → 필요하면 새 틀(`app/student.html`)에 기존 DATA 줄을 글자 그대로 넣어 다시 만든다(11-13에 5개 반 38쪽을 이렇게 함: og:title·og:description·og:url·title 은 기존 페이지에서 읽어 넣음).
+2. 나머지 반(초2-Anna, 초5-다엘, 초6-준서, 초6-민우, 초6-한결, 중1-준호, 중1-태민, 중2-정엽, 중2-준현)은 학생 이름이 없어서 기록이 꺼져 있음 → 선생님 앱 **반 관리 → 학생 넣기**로 추가하면 됨(코드 수정 필요 없음). 주의: 이 반들의 기존 페이지는 옛 틀이다. 이름을 넣은 뒤 그 반에 새 단어장을 올리면 반 주소는 새 틀로 다시 만들어지지만, 지난 '이 단어장만' 주소들은 옛 틀로 남는다 → 필요하면 새 틀(`app/student.html`)에 기존 DATA 줄을 글자 그대로 넣어 다시 만든다(11-13에 5개 반 38쪽을 이렇게 함: og:title·og:description·og:url·title 은 기존 페이지에서 읽어 넣음).
 3. **finish 발음**(11-09 신고): 첫 f 뒤 ɪ(fish, fin, finish)가 v/th처럼 들리는 Kokoro 문제. 조사만 하고 고치지 않음(선생님이 중단). 선생님은 그때 "period-fast"를 골라 둠(`app/fixes.json`).
 4. 이미 올린 단어장의 s+p/t/k 단어 45개는 v=22 전 소리. 선생님이 원하면 다시 만들기.
 5. 초3-Gia 반 "Issac"은 선생님이 준 철자 그대로(보통 Isaac) — 선생님 확인 필요.

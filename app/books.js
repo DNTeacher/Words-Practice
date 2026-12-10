@@ -57,6 +57,16 @@ export class Books {
     this.idx = idx;
     return idx;
   }
+  // 반 관리(2026-12-10): 반의 단어장 목록을 통째로 정하기 (앞이 '단어장에서 가져오기'에 먼저 나오는 것, 빈 목록이면 연결 끊기).
+  // 새로 읽어서 이 반 줄만 바꾼다 (다른 반 줄이나 단어장 목록은 그대로).
+  async setClassBooks(code, ids, message) {
+    const idx = await this.index(true);
+    const list = [...new Set((ids || []).filter(id => idx.books[id]))];
+    if (list.length) idx.classes[code] = list; else delete idx.classes[code];
+    await this.gh.commit({ "books/index.json": JSON.stringify(idx, null, 1) + "\n" }, message);
+    this.idx = idx;
+    return idx;
+  }
 }
 
 const KIND = { "회": "회", "과": "lesson", "쪽": "쪽", unit: "unit", u: "unit", lesson: "lesson", l: "lesson", day: "day", chapter: "chapter", ch: "chapter", part: "part", page: "쪽", p: "쪽" };
