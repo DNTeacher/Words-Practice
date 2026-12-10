@@ -1103,7 +1103,7 @@ function studentEditor(c) {
       h("button", { class: "btn ghost small", type: "button", onclick: addRow }, "+ 학생 한 명 더"),
       h("button", { class: "btn quiet small", type: "button", onclick: () => { paste.hidden = pasteGo.hidden = !paste.hidden; if (!paste.hidden) paste.focus(); } }, "여러 명 붙여 넣기")),
     paste, pasteGo,
-    h("p", { class: "note" }, "학생 화면 이름은 영어(Tom)나 한글(도하) 모두 돼요. 비워 두면 한글 이름에서 성을 뺀 이름이 나와요 (김도하 → 도하). 학생 화면 이름은 반 주소를 아는 사람 누구나 볼 수 있고, 성까지 적은 한글 이름 칸은 선생님 화면에만 보여요. 같은 반 안에서는 학생 화면 이름이 달라야 해요."),
+    h("p", { class: "note" }, "학생 화면 이름은 영어(Tom)나 한글(길동) 모두 돼요. 비워 두면 한글 이름에서 성을 뺀 이름이 나와요 (홍길동 → 길동). 학생 화면 이름은 반 주소를 아는 사람 누구나 볼 수 있고, 성까지 적은 한글 이름 칸은 선생님 화면에만 보여요. 같은 반 안에서는 학생 화면 이름이 달라야 해요."),
     errs, warn,
     h("div", { class: "sbar" }, save,
       h("button", { class: "btn quiet", type: "button", onclick: () => { delete cmEdit[c.code]; setNote(c.code); refreshCard(c.code); } }, "취소")));

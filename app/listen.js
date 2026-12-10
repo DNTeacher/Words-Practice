@@ -165,12 +165,12 @@ export function parseNames(text) {
 }
 export const formatNames = list => (list || []).map(s => (s.ko ? s.ko + " " : "") + s.en).join("\n");
 // 학생 화면 이름(students.json 의 en 칸, 공개 listen.json 에 들어감): 영어 이름이나 한글 이름 (2026-12-10 v=30부터 한글도 됨)
-// 비워 두면 한글 이름에서 성을 뺀 이름 (김도하 → 도하, 남궁민수 → 민수). 학생 화면 이름은 반 주소를 아는 누구나 볼 수 있어서 성까지는 기본으로 안 넣는다.
+// 비워 두면 한글 이름에서 성을 뺀 이름 (홍길동 → 길동, 남궁○○ → ○○). 학생 화면 이름은 반 주소를 아는 누구나 볼 수 있어서 성까지는 기본으로 안 넣는다.
 const DOUBLE_SURNAMES = ["남궁", "제갈", "선우", "독고", "황보", "사공", "서문", "동방"];
 export function givenName(ko) {
   const t = String(ko || "").replace(/\s+/g, " ").trim();
   if (!t || /[^가-힣 ]/.test(t)) return "";
-  if (t.includes(" ")) return t.slice(t.indexOf(" ") + 1).replace(/ /g, "");  // "김 도하" → 도하
+  if (t.includes(" ")) return t.slice(t.indexOf(" ") + 1).replace(/ /g, "");  // "홍 길동" → 길동
   if (t.length === 4 && DOUBLE_SURNAMES.includes(t.slice(0, 2))) return t.slice(2);
   if (t.length === 3) return t.slice(1);
   return t;  // 두 글자·다섯 글자 이상은 그대로 (선생님이 학생 화면 이름 칸에 적어 바꿀 수 있음)
@@ -193,7 +193,7 @@ export function checkNames(rows) {
     const k = en.toLowerCase();
     if (seen.has(k)) {
       errs.push({ row: i, field: "en", msg: typed
-        ? `${at}: ‘${en}’ 이름이 ${seen.get(k) + 1}번째 줄과 같아요. 같은 반 안에서는 학생 화면 이름이 달라야 해요 (예: Leo.P, Leo.S / 도윤, 도윤B)`
+        ? `${at}: ‘${en}’ 이름이 ${seen.get(k) + 1}번째 줄과 같아요. 같은 반 안에서는 학생 화면 이름이 달라야 해요 (예: Leo.P, Leo.S / 길동, 길동B)`
         : `${at}: 성을 뺀 이름 ‘${en}’이(가) ${seen.get(k) + 1}번째 줄과 같아요. 학생 화면 이름 칸에 다르게 적어 주세요 (예: ${ko}, ${en}B)` });
       return;
     }
