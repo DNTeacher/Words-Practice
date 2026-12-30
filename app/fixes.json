@@ -44,7 +44,7 @@
   "ɹˈɔ": "comma",
   "ɹijˈuz": "period",
   "fˈækt": "comma",
-  "ˈiʧ": "excl",
+  "ˈiʧ": "period-fast",
   "bˈæθtˌʌb": "comma",
   "ˈAʤ": "period-fast",
   "bˈɛnʧ": "period",
@@ -58,5 +58,6 @@
   "tˈin": "comma",
   "hˈɪɹO": "period",
   "pˈɪnʧ": "excl",
-  "nˈɛɹO": "period"
+  "nˈɛɹO": "period",
+  "ˈɪmɪʤ": "period"
 }
